@@ -1,0 +1,524 @@
+import React, { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { Plus, Shield, Sparkles } from 'lucide-react';
+import { CircadianWindow, PhaseFilter } from '../types/cadence';
+import { useCadence } from '../context/CadenceContext';
+import {
+  addDays,
+  formatDateEditorial,
+  getCircadianGreetingLabel,
+  getDayLetter,
+  getDayOfMonth,
+} from '../engine/dateUtils';
+import {
+  computeCompositeMomentum,
+  computeHabitMomentum,
+  getDayIntensity,
+  isHabitSettledForDay,
+} from '../engine/momentum';
+import { HabitCard } from './HabitCard';
+import { ThemePicker } from './ThemePicker';
+import { getThemeMeta } from '../engine/themes';
+
+interface TodayViewProps {
+  onOpenComposer: () => void;
+}
+
+const PHASES: PhaseFilter[] = ['All', 'Morning', 'Midday', 'Evening', 'Anytime'];
+const WINDOWS: CircadianWindow[] = ['Morning', 'Midday', 'Evening', 'Anytime'];
+
+export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer }) => {
+  const {
+    state,
+    todayISO,
+    setSelectedDate,
+    setPhaseFilter,
+    toggleHideSettled,
+    toggleWireframeMode,
+    getDayLog,
+    toggleGlobalRestDay,
+    simulateDayState,
+    resetSeedData,
+    loadStarterPack,
+  } = useCadence();
+
+  const [showMomentumPopover, setShowMomentumPopover] = useState(false);
+  const [showStudioPopover, setShowStudioPopover] = useState(false);
+
+  const dateISO = state.selectedDate || todayISO;
+  const isToday = dateISO === todayISO;
+  const activeHabits = useMemo(
+    () => state.habits.filter((h) => !h.archived),
+    [state.habits]
+  );
+
+  const composite = computeCompositeMomentum(activeHabits, state.logs, dateISO, todayISO);
+  const dayIntensity = getDayIntensity(activeHabits, state.logs, dateISO, todayISO);
+  const radius = 19;
+  const circ = 2 * Math.PI * radius;
+  const dashOffset = circ * (1 - composite.score / 100);
+
+  const ribbonDays = useMemo(() => {
+    return Array.from({ length: 14 }, (_, idx) => addDays(todayISO, idx - 13));
+  }, [todayISO]);
+
+  const visibleWindows = state.phaseFilter === 'All' ? WINDOWS : [state.phaseFilter];
+
+  const allSettledToday =
+    activeHabits.length > 0 &&
+    activeHabits.every((h) => isHabitSettledForDay(h, getDayLog(dateISO, h.id), isToday));
+
+  return (
+    <div className="max-w-[760px] mx-auto px-xl pt-xl pb-[120px] flex flex-col gap-xl">
+      {/* 1. Header & Composite Momentum Ring */}
+      <header className="flex items-start justify-between gap-md relative">
+        <div className="flex flex-col gap-xs">
+          <div className="flex items-center gap-sm">
+            <span className="font-label text-label-sm uppercase text-light-ink-secondary dark:text-dark-ink-secondary tracking-wider whitespace-nowrap">
+              {isToday ? getCircadianGreetingLabel() : 'Archive View'}
+            </span>
+            <span className="w-1 h-1 rounded-full bg-light-ink-muted dark:bg-dark-ink-muted" />
+            <span className="font-mono text-mono-sm text-light-ink-secondary dark:text-dark-ink-secondary tabular-nums whitespace-nowrap">
+              {dateISO}
+            </span>
+          </div>
+          <h1 className="font-display text-display-lg-mobile sm:text-display-lg text-light-on-surface dark:text-dark-on-surface">
+            {formatDateEditorial(dateISO)}
+          </h1>
+        </div>
+
+        <div className="flex items-center gap-sm">
+          <button
+            type="button"
+            onClick={() => {
+              setShowStudioPopover((v) => !v);
+              setShowMomentumPopover(false);
+            }}
+            className="inline-flex items-center gap-xs px-md py-xs rounded-full bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline font-label text-label-sm text-light-on-surface-well dark:text-dark-on-surface-well transition-colors hover:border-light-ink-muted dark:hover:border-dark-ink-muted"
+          >
+            <span
+              className="w-2.5 h-2.5 rounded-full border border-black/15 dark:border-white/20"
+              style={{ backgroundColor: getThemeMeta(state.theme).signalHex }}
+            />
+            <span>Studio</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowMomentumPopover((v) => !v);
+              setShowStudioPopover(false);
+            }}
+            aria-label="Composite Momentum Score"
+            className="flex items-center gap-sm px-md py-xs rounded-full bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline hover:border-light-ink-muted dark:hover:border-dark-ink-muted transition-colors"
+          >
+            <svg className="w-10 h-10 -rotate-90" viewBox="0 0 46 46" aria-hidden="true">
+              <circle
+                cx="23"
+                cy="23"
+                r={radius}
+                fill="none"
+                className="stroke-light-surface-well dark:stroke-dark-surface-well"
+                strokeWidth="3.5"
+              />
+              <motion.circle
+                cx="23"
+                cy="23"
+                r={radius}
+                fill="none"
+                className="stroke-light-signal dark:stroke-dark-signal"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+                strokeDasharray={circ}
+                initial={false}
+                animate={{ strokeDashoffset: dashOffset }}
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              />
+            </svg>
+            <div className="flex flex-col items-start pr-xs">
+              <span className="font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface tabular-nums leading-none">
+                {composite.score.toFixed(1)}
+              </span>
+              <span
+                className={`font-mono text-mono-sm tabular-nums leading-tight ${
+                  composite.delta >= 0
+                    ? 'text-light-calm dark:text-dark-calm'
+                    : 'text-tertiary-40 dark:text-dark-caution'
+                }`}
+              >
+                {composite.delta >= 0 ? '+' : ''}
+                {composite.delta.toFixed(1)}
+              </span>
+            </div>
+          </button>
+        </div>
+
+        {/* Momentum Breakdown Popover */}
+        <AnimatePresence>
+          {showMomentumPopover && (
+            <motion.div
+              initial={{ opacity: 0, y: -6, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.98 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              className="absolute right-0 top-16 z-30 w-72 p-lg rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline shadow-md flex flex-col gap-md"
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-title text-title-sm">Momentum Breakdown</span>
+                <button
+                  type="button"
+                  onClick={() => setShowMomentumPopover(false)}
+                  className="text-light-ink-secondary dark:text-dark-ink-secondary text-body-sm hover:text-light-on-surface dark:hover:text-dark-on-surface"
+                >
+                  Close
+                </button>
+              </div>
+              <p className="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary">
+                Elastic velocity rewards consistency and cushions single missed days without zeroing out.
+              </p>
+              <div className="flex flex-col gap-xs">
+                {activeHabits.slice(0, 6).map((h) => (
+                  <div key={h.id} className="flex items-center justify-between text-body-sm">
+                    <span className="text-light-on-surface dark:text-dark-on-surface truncate pr-sm">
+                      {h.name}
+                    </span>
+                    <span className="font-mono text-mono-sm text-light-primary dark:text-dark-signal tabular-nums">
+                      {computeHabitMomentum(h, state.logs, dateISO, todayISO).toFixed(1)}
+                    </span>
+                  </div>
+                ))}
+                {!activeHabits.length && (
+                  <span className="font-body text-body-sm text-light-ink-muted dark:text-dark-ink-muted">
+                    No active rituals yet.
+                  </span>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Prototype Studio Popover */}
+        <AnimatePresence>
+          {showStudioPopover && (
+            <motion.div
+              initial={{ opacity: 0, y: -6, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.98 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              className="absolute right-0 top-16 z-30 w-68 p-lg rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline shadow-md flex flex-col gap-md"
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-title text-title-sm">Prototype Studio</span>
+                <button
+                  type="button"
+                  onClick={() => setShowStudioPopover(false)}
+                  className="text-light-ink-secondary dark:text-dark-ink-secondary text-body-sm hover:text-light-on-surface dark:hover:text-dark-on-surface"
+                >
+                  Done
+                </button>
+              </div>
+
+              <ThemePicker compact />
+
+              <button
+                type="button"
+                onClick={toggleWireframeMode}
+                className="w-full text-left px-md py-sm rounded-md bg-light-surface-well dark:bg-dark-surface-well font-body text-body-sm flex items-center justify-between"
+              >
+                <span>Wireframe Blueprint</span>
+                <span className="font-mono text-mono-sm text-light-calm dark:text-dark-calm">
+                  {state.wireframeMode ? 'On' : 'Off'}
+                </span>
+              </button>
+
+              {activeHabits.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    toggleGlobalRestDay(dateISO);
+                    setShowStudioPopover(false);
+                  }}
+                  className="w-full text-left px-md py-sm rounded-md bg-light-surface-well dark:bg-dark-surface-well font-body text-body-sm flex items-center justify-between"
+                >
+                  <span>Day Recovery Shield</span>
+                  <span className="font-mono text-mono-sm text-light-calm dark:text-dark-calm">
+                    {dayIntensity.allRest ? 'Active' : 'Off'}
+                  </span>
+                </button>
+              )}
+
+              <div className="flex flex-col gap-xs">
+                <span className="font-label text-label-sm uppercase text-light-ink-secondary dark:text-dark-ink-secondary">
+                  Simulate Day State
+                </span>
+                {[
+                  { id: 'midday' as const, label: 'Mid-Day Active (Default)' },
+                  { id: 'complete' as const, label: 'All Complete (Calm Peak)' },
+                  { id: 'fresh' as const, label: 'Morning Fresh (0% Logged)' },
+                  { id: 'empty' as const, label: 'Empty Onboarding State' },
+                ].map((sim) => (
+                  <button
+                    key={sim.id}
+                    type="button"
+                    onClick={() => {
+                      simulateDayState(sim.id);
+                      setShowStudioPopover(false);
+                    }}
+                    className="text-left px-md py-xs rounded-DEFAULT hover:bg-light-surface-well dark:hover:bg-dark-surface-well text-body-sm transition-colors"
+                  >
+                    {sim.label}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  resetSeedData();
+                  setShowStudioPopover(false);
+                }}
+                className="w-full px-md py-sm rounded-md border border-light-outline dark:border-dark-outline text-light-primary dark:text-dark-signal font-label text-label-md text-center hover:bg-light-surface-well dark:hover:bg-dark-surface-well transition-colors"
+              >
+                Reset 90-Day Seed Data
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </header>
+
+      {/* 2. 14-Day Temporal Ribbon */}
+      <section aria-label="14-day temporal horizon" className="flex flex-col gap-sm">
+        <div className="flex items-center gap-xs overflow-x-auto no-scrollbar pb-xs">
+          {ribbonDays.map((dISO) => {
+            const isSelected = dISO === dateISO;
+            const intensity = getDayIntensity(activeHabits, state.logs, dISO, todayISO);
+            let indicator: React.ReactNode;
+            if (intensity.allRest) {
+              indicator = (
+                <span className="w-2.5 h-2.5 rounded-full border-2 border-light-calm dark:border-dark-calm" />
+              );
+            } else if (intensity.ratio >= 0.85) {
+              indicator = (
+                <span className="w-2.5 h-2.5 rounded-full bg-light-signal dark:bg-dark-signal" />
+              );
+            } else if (intensity.ratio > 0) {
+              indicator = (
+                <span className="w-2.5 h-2.5 rounded-full bg-light-signal/40 dark:bg-dark-signal/40" />
+              );
+            } else {
+              indicator = (
+                <span className="w-1.5 h-1.5 rounded-full bg-light-ink-muted/50 dark:bg-dark-ink-muted/50" />
+              );
+            }
+
+            return (
+              <button
+                key={dISO}
+                type="button"
+                onClick={() => setSelectedDate(dISO)}
+                className={`flex-shrink-0 w-10 sm:w-11 py-sm rounded-md flex flex-col items-center gap-xs border transition-colors ${
+                  isSelected
+                    ? 'bg-light-surface-card dark:bg-dark-surface-card border-light-on-surface dark:border-dark-on-surface'
+                    : 'bg-transparent border-transparent hover:bg-light-surface-well dark:hover:bg-dark-surface-well'
+                }`}
+              >
+                <span className="font-label text-label-sm text-light-ink-secondary dark:text-dark-ink-secondary">
+                  {getDayLetter(dISO)}
+                </span>
+                <span
+                  className={`font-mono text-mono-sm tabular-nums ${
+                    isSelected
+                      ? 'text-light-on-surface dark:text-dark-on-surface font-semibold'
+                      : 'text-light-ink-secondary dark:text-dark-ink-secondary'
+                  }`}
+                >
+                  {getDayOfMonth(dISO)}
+                </span>
+                {indicator}
+              </button>
+            );
+          })}
+        </div>
+
+        {!isToday && (
+          <div className="flex items-center justify-between px-md py-sm rounded-md bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline">
+            <span className="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary">
+              Inspecting {formatDateEditorial(dateISO)}
+            </span>
+            <button
+              type="button"
+              onClick={() => setSelectedDate(todayISO)}
+              className="font-label text-label-md text-light-primary dark:text-dark-signal hover:underline"
+            >
+              Return to Today
+            </button>
+          </div>
+        )}
+      </section>
+
+      {/* 3. Phase Filter & Smart Settling Toggle */}
+      <section className="flex items-center justify-between gap-sm">
+        <div
+          role="tablist"
+          aria-label="Circadian windows"
+          className="flex items-center p-xs rounded-full bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline overflow-x-auto no-scrollbar gap-xs"
+        >
+          {PHASES.map((phase) => {
+            const active = state.phaseFilter === phase;
+            return (
+              <button
+                key={phase}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setPhaseFilter(phase)}
+                className={`relative px-md py-xs rounded-full font-label text-label-sm whitespace-nowrap transition-colors ${
+                  active
+                    ? 'text-light-on-surface dark:text-dark-on-surface'
+                    : 'text-light-on-surface-well dark:text-dark-on-surface-well opacity-75 hover:opacity-100'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="phase-active-pill"
+                    transition={{ type: 'spring', stiffness: 450, damping: 35 }}
+                    className="absolute inset-0 rounded-full bg-light-surface-card dark:bg-dark-surface-card -z-10 shadow-xs"
+                  />
+                )}
+                <span className="relative z-10">{phase}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={toggleHideSettled}
+          className={`flex-shrink-0 px-md py-xs rounded-full border font-label text-label-sm transition-colors ${
+            state.hideSettled
+              ? 'border-light-on-surface dark:border-dark-on-surface bg-light-surface-card dark:bg-dark-surface-card text-light-on-surface dark:text-dark-on-surface'
+              : 'border-light-outline dark:border-dark-outline text-light-ink-secondary dark:text-dark-ink-secondary hover:text-light-on-surface dark:hover:text-dark-on-surface'
+          }`}
+        >
+          {state.hideSettled ? 'Show all' : 'Hide settled'}
+        </button>
+      </section>
+
+      {/* Calm Peak / Rest Banner */}
+      {dayIntensity.allRest && activeHabits.length > 0 && (
+        <section className="px-lg py-md rounded-lg bg-light-calm/10 dark:bg-dark-calm/15 border border-light-calm/30 dark:border-dark-calm/30 flex items-center justify-between gap-md">
+          <div className="flex items-center gap-sm">
+            <Shield className="w-4 h-4 text-light-calm dark:text-dark-calm flex-shrink-0" />
+            <span className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+              Recovery Shield active — momentum is frozen cleanly for this day.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => toggleGlobalRestDay(dateISO)}
+            className="font-label text-label-sm text-light-calm dark:text-dark-calm hover:underline flex-shrink-0"
+          >
+            Lift Shield
+          </button>
+        </section>
+      )}
+
+      {/* 4. Empty Onboarding State OR Chronological Rituals */}
+      {!activeHabits.length ? (
+        <section className="py-3xl px-xl rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex flex-col items-center text-center gap-md">
+          <div className="w-12 h-12 rounded-full bg-light-surface-well dark:bg-dark-surface-well flex items-center justify-center text-light-ink-secondary dark:text-dark-ink-secondary">
+            <Plus className="w-5 h-5" />
+          </div>
+          <h2 className="font-display text-headline-lg">Begin your quiet cadence</h2>
+          <p className="font-body text-body-md text-light-ink-secondary dark:text-dark-ink-secondary max-w-xs">
+            Add your first ritual, quantified practice, timed focus block, or restraint boundary.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-sm pt-xs">
+            <button
+              type="button"
+              onClick={onOpenComposer}
+              className="px-xl py-md rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-90 transition-opacity"
+            >
+              Compose First Ritual
+            </button>
+            <button
+              type="button"
+              onClick={loadStarterPack}
+              className="inline-flex items-center gap-xs px-lg py-md rounded-full bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline font-label text-label-md hover:border-light-ink-muted transition-colors"
+            >
+              <Sparkles className="w-4 h-4 text-light-primary dark:text-dark-signal" />
+              <span>Load Starter Cadence</span>
+            </button>
+          </div>
+        </section>
+      ) : (
+        <div className="flex flex-col gap-xl">
+          {allSettledToday && !dayIntensity.allRest && (
+            <div className="px-lg py-md rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex items-center justify-between gap-md">
+              <div>
+                <span className="font-label text-label-sm uppercase tracking-wider text-light-calm dark:text-dark-calm">
+                  Calm Peak
+                </span>
+                <p className="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary">
+                  All rituals for {isToday ? 'today' : formatDateEditorial(dateISO)} are settled.
+                </p>
+              </div>
+              <span className="font-mono text-mono-md text-light-primary dark:text-dark-signal tabular-nums">
+                {composite.score.toFixed(1)}
+              </span>
+            </div>
+          )}
+
+          {visibleWindows.map((win) => {
+            const winHabits = activeHabits.filter((h) => h.window === win);
+            if (!winHabits.length) return null;
+
+            const completedCount = winHabits.filter((h) =>
+              isHabitSettledForDay(h, getDayLog(dateISO, h.id), isToday)
+            ).length;
+
+            const visibleHabits = state.hideSettled
+              ? winHabits.filter((h) => {
+                  const l = getDayLog(dateISO, h.id);
+                  return !(l.completed || l.rest);
+                })
+              : winHabits;
+
+            return (
+              <section key={win} className="flex flex-col gap-md">
+                <div className="flex items-center justify-between border-b border-light-outline dark:border-dark-outline pb-xs">
+                  <h2 className="font-label text-label-sm uppercase tracking-wider text-light-ink-secondary dark:text-dark-ink-secondary">
+                    {win}
+                  </h2>
+                  <span className="font-mono text-mono-sm text-light-ink-secondary dark:text-dark-ink-secondary tabular-nums">
+                    {completedCount}/{winHabits.length}
+                  </span>
+                </div>
+
+                {!visibleHabits.length ? (
+                  <p className="font-body text-body-sm text-light-ink-muted dark:text-dark-ink-muted py-sm">
+                    All {win.toLowerCase()} rituals settled.
+                  </p>
+                ) : (
+                  <div className="flex flex-col gap-md">
+                    <AnimatePresence initial={false}>
+                      {visibleHabits.map((h, idx) => (
+                        <HabitCard
+                          key={h.id}
+                          habit={h}
+                          log={getDayLog(dateISO, h.id)}
+                          dateISO={dateISO}
+                          index={idx}
+                        />
+                      ))}
+                    </AnimatePresence>
+                  </div>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};

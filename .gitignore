@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Production web build (regenerated in CI before cap sync)
+dist/
+*.tsbuildinfo
+
+# Logs & local env
+npm-debug.log*
+.env
+.env.local
+.DS_Store
+Thumbs.db
+
+# Android local build outputs
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.iml
+.idea/

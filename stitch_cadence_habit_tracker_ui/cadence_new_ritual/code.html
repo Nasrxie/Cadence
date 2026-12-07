@@ -1,0 +1,358 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cadence — New Ritual</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-terracotta': '#C85A32',
+        'deep-sage': '#4A6B5D',
+        'subtle-amber': '#C48A3B',
+        'primary-10': '#390C00',
+        'primary-40': '#A23E18',
+        'primary-90': '#FFDBCF',
+        'primary-95': '#FFEDE8',
+        'secondary-20': '#15362A',
+        'secondary-40': '#446557',
+        'secondary-90': '#C6EBD9',
+        'secondary-95': '#D4F9E7',
+        'tertiary-40': '#845402',
+        'tertiary-90': '#FFDDB7',
+        'tertiary-95': '#FFEEDE',
+        'neutral-10': '#1D1C16',
+        'neutral-90': '#E7E2D9',
+        'neutral-95': '#F5F0E7',
+        'light-surface': '#F7F6F2',
+        'light-on-surface': '#171614',
+        'light-surface-card': '#FFFFFF',
+        'light-on-surface-card': '#171614',
+        'light-surface-well': '#EFECE6',
+        'light-on-surface-well': '#171614',
+        'light-primary': '#A23E18',
+        'light-on-primary': '#FFFFFF',
+        'light-secondary': '#4A6B5D',
+        'light-on-secondary': '#FFFFFF',
+        'light-signal': '#C85A32',
+        'light-calm': '#4A6B5D',
+        'light-caution': '#C48A3B',
+        'light-ink-secondary': '#6F6C65',
+        'light-ink-muted': '#A6A29A',
+        'light-outline': '#E3E0D8',
+        'dark-surface': '#0D0D0C',
+        'dark-on-surface': '#F3F1EB',
+        'dark-surface-card': '#161614',
+        'dark-on-surface-card': '#F3F1EB',
+        'dark-surface-well': '#1F1F1C',
+        'dark-on-surface-well': '#F3F1EB',
+        'dark-primary': '#DF6E45',
+        'dark-on-primary': '#1D1C16',
+        'dark-secondary': '#6B9483',
+        'dark-on-secondary': '#0D0D0C',
+        'dark-signal': '#DF6E45',
+        'dark-calm': '#6B9483',
+        'dark-caution': '#D69D4E',
+        'dark-ink-secondary': '#8F8C84',
+        'dark-ink-muted': '#55534E',
+        'dark-outline': '#262522',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        'section': '40px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Serif"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '400' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.36px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.27px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '20px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.6px', fontWeight: '600' }],
+        'mono-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.4px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'tactile-snap': '180ms',
+        'card-expand': '280ms',
+        'sheet-enter': '350ms',
+      },
+      transitionDelay: {
+        'tactile-snap': '0ms',
+        'card-expand': '0ms',
+        'sheet-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'tactile-snap': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'card-expand': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'sheet-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=JetBrains+Mono:wght@400;500&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body transition-colors duration-200">
+  <div id="app" class="min-h-[884px] max-w-[540px] mx-auto px-xl pt-xl pb-3xl flex flex-col gap-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top Task Flow Header -->
+    <header class="flex items-center justify-between">
+      <a href="../today/Today.html" class="inline-flex items-center gap-xs font-label text-label-md text-light-ink-secondary dark:text-dark-ink-secondary hover:text-light-on-surface dark:hover:text-dark-on-surface">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
+        <span>Back</span>
+      </a>
+      <span class="font-label text-label-sm uppercase tracking-wider text-light-ink-secondary dark:text-dark-ink-secondary">New Ritual</span>
+      <div class="w-12"></div>
+    </header>
+
+    <!-- 1. Intent -->
+    <section class="flex flex-col gap-md">
+      <input id="title-input" type="text" placeholder="Name your ritual..." value="Evening Breathwork" class="w-full bg-transparent border-0 border-b border-light-outline dark:border-dark-outline px-0 py-sm font-display text-display-lg-mobile text-light-on-surface dark:text-dark-on-surface placeholder:text-light-ink-muted dark:placeholder:text-dark-ink-muted focus:ring-0 focus:border-light-primary dark:focus:border-dark-signal">
+      <input id="cue-input" type="text" placeholder="Why it matters or contextual cue (optional)" value="4-7-8 cadence before sleep" class="w-full bg-transparent border-0 px-0 py-xs font-body text-body-md text-light-ink-secondary dark:text-dark-ink-secondary placeholder:text-light-ink-muted dark:placeholder:text-dark-ink-muted focus:ring-0">
+    </section>
+
+    <!-- 2. Measurement Archetype -->
+    <section class="flex flex-col gap-md">
+      <h2 class="font-label text-label-sm uppercase tracking-wider text-light-ink-secondary dark:text-dark-ink-secondary">Measurement Archetype</h2>
+      <div id="archetype-grid" class="grid grid-cols-2 gap-sm">
+        <button type="button" data-arch="ritual" class="arch-btn p-lg rounded-lg border text-left flex flex-col gap-xs transition-colors">
+          <span class="font-title text-title-sm">Ritual</span>
+          <span class="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary">Hold-to-complete</span>
+        </button>
+        <button type="button" data-arch="quantified" class="arch-btn p-lg rounded-lg border text-left flex flex-col gap-xs transition-colors">
+          <span class="font-title text-title-sm">Quantified</span>
+          <span class="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary">Scrub &amp; overflow</span>
+        </button>
+        <button type="button" data-arch="timed" class="arch-btn p-lg rounded-lg border text-left flex flex-col gap-xs transition-colors">
+          <span class="font-title text-title-sm">Timed</span>
+          <span class="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary">Live ambient timer</span>
+        </button>
+        <button type="button" data-arch="restraint" class="arch-btn p-lg rounded-lg border text-left flex flex-col gap-xs transition-colors">
+          <span class="font-title text-title-sm">Restraint</span>
+          <span class="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary">Intact boundary</span>
+        </button>
+      </div>
+
+      <!-- Tailored Archetype Config -->
+      <div id="archetype-config" class="hidden p-lg rounded-lg bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline flex flex-col gap-md"></div>
+    </section>
+
+    <!-- Live Interactive Card Preview -->
+    <section class="flex flex-col gap-sm">
+      <h2 class="font-label text-label-sm uppercase tracking-wider text-light-ink-secondary dark:text-dark-ink-secondary">Live Card Preview</h2>
+      <div id="live-preview" class="p-xl rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex items-center justify-between gap-md"></div>
+    </section>
+
+    <!-- 3. Rhythm & Grace -->
+    <section class="flex flex-col gap-md">
+      <h2 class="font-label text-label-sm uppercase tracking-wider text-light-ink-secondary dark:text-dark-ink-secondary">Rhythm &amp; Grace</h2>
+      <div class="flex flex-wrap gap-xs" id="window-pills">
+        <button type="button" data-win="Morning" class="win-btn px-md py-xs rounded-full border font-label text-label-sm">Morning</button>
+        <button type="button" data-win="Midday" class="win-btn px-md py-xs rounded-full border font-label text-label-sm">Midday</button>
+        <button type="button" data-win="Evening" class="win-btn px-md py-xs rounded-full border font-label text-label-sm">Evening</button>
+        <button type="button" data-win="Anytime" class="win-btn px-md py-xs rounded-full border font-label text-label-sm">Anytime</button>
+      </div>
+      <div class="flex items-center justify-between p-lg rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline">
+        <div class="flex flex-col">
+          <span class="font-title text-title-sm">Weekly Grace Days</span>
+          <span class="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary">Rest days allowed without momentum dip</span>
+        </div>
+        <div class="flex items-center gap-sm">
+          <button type="button" id="grace-minus" class="w-8 h-8 rounded-full bg-light-surface-well dark:bg-dark-surface-well font-mono text-mono-md">−</button>
+          <span id="grace-val" class="font-mono text-mono-md tabular-nums w-4 text-center">1</span>
+          <button type="button" id="grace-plus" class="w-8 h-8 rounded-full bg-light-surface-well dark:bg-dark-surface-well font-mono text-mono-md">+</button>
+        </div>
+      </div>
+    </section>
+
+    <button type="button" id="save-ritual-btn" class="w-full py-lg rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md transition-transform active:scale-98 hover:opacity-90">
+      Save Ritual to Cadence
+    </button>
+  </div>
+
+  <script>
+    (function() {
+      const STORAGE_KEY = 'cadence_v1_state';
+      function safeGetStorage(key) {
+        try { return window.localStorage ? window.localStorage.getItem(key) : null; } catch (e) { return null; }
+      }
+      function safeSetStorage(key, val) {
+        try { if (window.localStorage) window.localStorage.setItem(key, val); } catch (e) {}
+      }
+
+      let state = (() => {
+        const raw = safeGetStorage(STORAGE_KEY);
+        if (raw) { try { return JSON.parse(raw); } catch (e) {} }
+        return null;
+      })();
+
+      if (state && state.theme === 'dark') document.documentElement.classList.add('dark');
+
+      let draft = {
+        archetype: 'timed',
+        window: 'Evening',
+        target: 10,
+        unit: 'm',
+        gracePerWeek: 1
+      };
+
+      const titleInput = document.getElementById('title-input');
+      const cueInput = document.getElementById('cue-input');
+      const configEl = document.getElementById('archetype-config');
+      const previewEl = document.getElementById('live-preview');
+
+      function updateUI() {
+        document.querySelectorAll('.arch-btn').forEach(btn => {
+          const active = btn.getAttribute('data-arch') === draft.archetype;
+          btn.className = `arch-btn p-lg rounded-lg border text-left flex flex-col gap-xs transition-colors ${active ? 'bg-light-surface-card dark:bg-dark-surface-card border-light-on-surface dark:border-dark-on-surface' : 'bg-light-surface-card dark:bg-dark-surface-card border-light-outline dark:border-dark-outline'}`;
+        });
+
+        document.querySelectorAll('.win-btn').forEach(btn => {
+          const active = btn.getAttribute('data-win') === draft.window;
+          btn.className = `win-btn px-md py-xs rounded-full border font-label text-label-sm ${active ? 'bg-light-on-surface dark:bg-dark-on-surface text-light-surface dark:text-dark-surface border-transparent' : 'border-light-outline dark:border-dark-outline text-light-ink-secondary dark:text-dark-ink-secondary'}`;
+        });
+
+        document.getElementById('grace-val').textContent = draft.gracePerWeek;
+
+        if (draft.archetype === 'quantified') {
+          configEl.classList.remove('hidden');
+          configEl.innerHTML = `
+            <div class="flex items-center gap-sm">
+              <label class="font-label text-label-sm text-light-on-surface-well dark:text-dark-on-surface-well">Daily Target</label>
+              <input id="cfg-target" type="number" value="${draft.target}" class="w-20 px-sm py-xs rounded-md bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline font-mono text-mono-sm" />
+              <input id="cfg-unit" type="text" value="${draft.unit || 'pages'}" placeholder="unit" class="w-24 px-sm py-xs rounded-md bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline font-body text-body-sm" />
+            </div>
+          `;
+          document.getElementById('cfg-target')?.addEventListener('input', (e) => { draft.target = Number(e.target.value) || 1; renderPreview(); });
+          document.getElementById('cfg-unit')?.addEventListener('input', (e) => { draft.unit = e.target.value; renderPreview(); });
+        } else if (draft.archetype === 'timed') {
+          configEl.classList.remove('hidden');
+          configEl.innerHTML = `
+            <div class="flex flex-col gap-sm">
+              <span class="font-label text-label-sm text-light-on-surface-well dark:text-dark-on-surface-well">Duration Preset</span>
+              <div class="flex flex-wrap items-center gap-xs">
+                ${[10, 15, 30, 60, 90].map(m => `
+                  <button type="button" data-mins="${m}" class="preset-btn px-md py-xs rounded-full font-mono text-mono-sm border ${draft.target === m ? 'bg-light-on-surface dark:bg-dark-on-surface text-light-surface dark:text-dark-surface border-transparent' : 'border-light-outline dark:border-dark-outline'}">${m}m</button>
+                `).join('')}
+              </div>
+            </div>
+          `;
+          document.querySelectorAll('.preset-btn').forEach(b => {
+            b.addEventListener('click', () => { draft.target = Number(b.getAttribute('data-mins')); draft.unit = 'm'; updateUI(); });
+          });
+        } else {
+          configEl.classList.add('hidden');
+        }
+
+        renderPreview();
+      }
+
+      function renderPreview() {
+        const title = titleInput.value.trim() || 'Untitled Ritual';
+        const cue = cueInput.value.trim() || 'Daily intention';
+        let control = '';
+        if (draft.archetype === 'ritual') {
+          control = `<span class="w-10 h-10 rounded-full border border-light-outline dark:border-dark-outline bg-light-surface-well dark:bg-dark-surface-well flex items-center justify-center"><span class="w-2.5 h-2.5 rounded-full border border-light-ink-secondary dark:border-dark-ink-secondary"></span></span>`;
+        } else if (draft.archetype === 'quantified') {
+          control = `<span class="font-mono text-mono-sm text-light-primary dark:text-dark-signal tabular-nums">0 / ${draft.target} ${draft.unit}</span>`;
+        } else if (draft.archetype === 'timed') {
+          control = `<span class="px-md py-xs rounded-full bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline font-mono text-mono-sm">${draft.target}m ▶</span>`;
+        } else {
+          control = `<span class="px-md py-xs rounded-full bg-light-calm/15 dark:bg-dark-calm/20 text-light-calm dark:text-dark-calm font-label text-label-sm">Intact</span>`;
+        }
+
+        previewEl.innerHTML = `
+          <div class="min-w-0">
+            <span class="font-label text-label-sm uppercase tracking-wider text-light-ink-secondary dark:text-dark-ink-secondary">${draft.archetype} · ${draft.window}</span>
+            <h3 class="font-title text-title-sm truncate mt-xs">${title}</h3>
+            <p class="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary truncate">${cue}</p>
+          </div>
+          <div class="flex-shrink-0">${control}</div>
+        `;
+      }
+
+      document.querySelectorAll('.arch-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          draft.archetype = btn.getAttribute('data-arch');
+          if (draft.archetype === 'quantified') { draft.target = 20; draft.unit = 'pages'; }
+          else if (draft.archetype === 'timed') { draft.target = 15; draft.unit = 'm'; }
+          else { draft.target = 1; draft.unit = ''; }
+          updateUI();
+        });
+      });
+
+      document.querySelectorAll('.win-btn').forEach(btn => {
+        btn.addEventListener('click', () => { draft.window = btn.getAttribute('data-win'); updateUI(); });
+      });
+
+      document.getElementById('grace-minus').addEventListener('click', () => {
+        draft.gracePerWeek = Math.max(0, draft.gracePerWeek - 1);
+        updateUI();
+      });
+      document.getElementById('grace-plus').addEventListener('click', () => {
+        draft.gracePerWeek = Math.min(3, draft.gracePerWeek + 1);
+        updateUI();
+      });
+
+      titleInput.addEventListener('input', renderPreview);
+      cueInput.addEventListener('input', renderPreview);
+
+      document.getElementById('save-ritual-btn').addEventListener('click', () => {
+        if (state && Array.isArray(state.habits)) {
+          state.habits.push({
+            id: 'h_' + Date.now(),
+            name: titleInput.value.trim() || 'New Ritual',
+            cue: cueInput.value.trim() || 'Daily cadence',
+            archetype: draft.archetype,
+            window: draft.window,
+            target: draft.target,
+            step: draft.archetype === 'quantified' ? Math.max(1, Math.round(draft.target / 5)) : 1,
+            unit: draft.unit,
+            baseMomentum: 60.0,
+            bestVelocity: 60.0,
+            gracePerWeek: draft.gracePerWeek
+          });
+          safeSetStorage(STORAGE_KEY, JSON.stringify(state));
+        }
+        window.location.href = '../today/Today.html';
+      });
+
+      updateUI();
+    })();
+  </script>
+
+
+</body></html>
