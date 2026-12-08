@@ -8,16 +8,69 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <title>Cadence — Tactile Habit Momentum</title>
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-    <link rel="apple-touch-icon" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('cadence_pwa_v1_state');
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            var t = parsed && parsed.theme;
+            if (t === 'dark') t = 'obsidian';
+            if (t === 'light') t = 'alabaster';
+            if (t) {
+              document.documentElement.setAttribute('data-theme', t);
+              if (t === 'obsidian' || t === 'slate') {
+                document.documentElement.classList.add('dark');
+              }
+            }
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      #cadence-boot-splash {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background-color: #F7F6F2;
+        color: #171614;
+        z-index: 9999;
+        transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      html[data-theme='linen'] #cadence-boot-splash { background-color: #F2F4F0; color: #181D19; }
+      html[data-theme='parchment'] #cadence-boot-splash { background-color: #F5EFE4; color: #221D17; }
+      html[data-theme='obsidian'] #cadence-boot-splash { background-color: #0D0D0C; color: #F3F1EB; }
+      html[data-theme='slate'] #cadence-boot-splash { background-color: #0E1216; color: #EDF1F5; }
+      #cadence-boot-splash .boot-wordmark {
+        font-family: 'Instrument Serif', Georgia, serif;
+        font-size: 24px;
+        letter-spacing: -0.3px;
+        opacity: 0.88;
+      }
+    </style>
   </head>
   <body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased selection:bg-light-signal/20 dark:selection:bg-dark-signal/25 transition-colors duration-200">
-    <div id="root"></div>
+    <div id="root">
+      <div id="cadence-boot-splash" aria-label="Loading Cadence">
+        <svg width="56" height="56" viewBox="0 0 108 108" fill="none" aria-hidden="true">
+          <circle cx="54" cy="54" r="26" stroke="currentColor" stroke-opacity="0.16" stroke-width="5"/>
+          <path d="M 54 28 A 26 26 0 1 1 28.9 60.7" stroke="#C85A32" stroke-width="5.6" stroke-linecap="round"/>
+          <circle cx="54" cy="54" r="6" fill="#4A6B5D"/>
+        </svg>
+        <span class="boot-wordmark">Cadence</span>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
