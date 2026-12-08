@@ -209,51 +209,39 @@ export function createSeedData(todayISO: string = getLocalTodayISO()): CadenceSt
 
   const journalSeeds: Array<{
     offset: number;
+    title: string;
     mood: JournalEntry['mood'];
-    energy: JournalEntry['energy'];
-    prompt: string;
     body: string;
-    carryForward: string;
   }> = [
     {
       offset: 0,
+      title: 'Unhurried Baseline',
       mood: 'Clear',
-      energy: 4,
-      prompt: 'What created the most ease today?',
       body: 'Stepping outside before opening messages set an unhurried baseline. Hydration stayed steady through the morning block.',
-      carryForward: 'Keep phone docked in the kitchen before 10 PM.',
     },
     {
       offset: -1,
+      title: 'Deep Spec Window',
       mood: 'Grounded',
-      energy: 4,
-      prompt: 'Where did momentum feel natural?',
       body: 'Drafted the full architecture spec in a single 90-minute window without tab switching. Reading paper pages before sleep worked smoothly.',
-      carryForward: 'Start deep work within 30 minutes of sunlight walk.',
     },
     {
       offset: -2,
+      title: 'Crisp Morning Air',
       mood: 'Quiet',
-      energy: 3,
-      prompt: 'What friction surfaced, and how did you respond?',
       body: 'Crisp air at 7:15 AM helped cut through early sluggishness. Kept midday expectations light rather than forcing extra blocks.',
-      carryForward: 'Use a 15-minute decompression stretch between afternoon calls.',
     },
     {
       offset: -4,
+      title: 'Protecting Evening Sleep',
       mood: 'Tired',
-      energy: 2,
-      prompt: 'What needed protection today?',
       body: 'Shoulders felt tight after back-to-back sessions. Switching to roasted barley tea after 2 PM kept evening sleep intact.',
-      carryForward: 'Honor energy dips without compensating with late caffeine.',
     },
     {
       offset: -6,
+      title: 'Resetting After Travel',
       mood: 'Restless',
-      energy: 3,
-      prompt: 'What did a slip teach you without judgment?',
       body: 'Late flight arrival threw off the evening wind-down and I scrolled in bed. Logged it cleanly and reset the boundary for tonight.',
-      carryForward: 'Pack a paperback for travel evenings.',
     },
   ];
 
@@ -261,12 +249,11 @@ export function createSeedData(todayISO: string = getLocalTodayISO()): CadenceSt
   for (const item of journalSeeds) {
     const d = addDays(todayISO, item.offset);
     journal[d] = {
+      id: d,
       date: d,
+      title: item.title,
       mood: item.mood,
-      energy: item.energy,
-      prompt: item.prompt,
       body: item.body,
-      carryForward: item.carryForward,
       updatedAt: `${d}T20:30:00Z`,
     };
   }

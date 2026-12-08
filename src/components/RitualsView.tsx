@@ -35,7 +35,7 @@ function Sparkline({ pts, width = 84, height = 24 }: { pts: number[]; width?: nu
     .join(' ');
 
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="w-20 h-6 overflow-visible" aria-hidden="true">
+    <svg viewBox={`0 0 ${width} ${height}`} className="w-16 sm:w-20 h-6 overflow-hidden" aria-hidden="true">
       <polyline
         fill="none"
         className="stroke-light-signal dark:stroke-dark-signal"
@@ -90,7 +90,7 @@ export const RitualsView: React.FC<RitualsViewProps> = ({ onEditHabit, onOpenCom
   }, [inspectedHabit, state.logs, todayISO]);
 
   return (
-    <div className="max-w-[760px] mx-auto px-xl pt-xl pb-[120px] flex flex-col gap-xl">
+    <div className="w-full max-w-[760px] mx-auto px-lg sm:px-xl pt-xl pb-[120px] flex flex-col gap-xl overflow-x-clip">
       <header className="flex items-end justify-between gap-md">
         <div className="flex flex-col gap-xs">
           <span className="font-label text-label-sm uppercase tracking-wider text-light-ink-secondary dark:text-dark-ink-secondary">
@@ -117,7 +117,7 @@ export const RitualsView: React.FC<RitualsViewProps> = ({ onEditHabit, onOpenCom
       </header>
 
       {/* Archetype Filter Bar */}
-      <div className="flex items-center gap-xs overflow-x-auto no-scrollbar pb-xs">
+      <div className="flex items-center gap-xs overflow-x-auto no-scrollbar pb-xs w-full min-w-0">
         {ARCHETYPE_FILTERS.map((af) => {
           const active = archFilter === af;
           return (
@@ -144,6 +144,8 @@ export const RitualsView: React.FC<RitualsViewProps> = ({ onEditHabit, onOpenCom
             <p className="font-body text-body-md text-light-ink-secondary dark:text-dark-ink-secondary">
               {showArchived
                 ? 'No archived rituals.'
+                : activeHabits.length === 0
+                ? 'No rituals yet. Create your first ritual to begin.'
                 : 'No rituals match this archetype filter.'}
             </p>
             {!showArchived && (
@@ -178,7 +180,7 @@ export const RitualsView: React.FC<RitualsViewProps> = ({ onEditHabit, onOpenCom
                 }}
                 className="p-xl rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline hover:border-light-ink-muted dark:hover:border-dark-ink-muted transition-colors cursor-pointer flex items-center justify-between gap-md"
               >
-                <div className="flex flex-col gap-xs min-w-0">
+                <div className="flex flex-col gap-xs min-w-0 flex-1">
                   <div className="flex items-center gap-sm">
                     <span className="font-label text-label-sm uppercase tracking-wider text-light-ink-secondary dark:text-dark-ink-secondary">
                       {h.archetype}

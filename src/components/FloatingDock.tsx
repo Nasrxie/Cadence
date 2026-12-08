@@ -28,53 +28,55 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
   return (
     <nav
       aria-label="Primary navigation"
-      className="fixed bottom-xl left-1/2 -translate-x-1/2 z-40 flex items-center gap-sm max-w-[calc(100vw-24px)]"
+      className="fixed bottom-lg sm:bottom-xl inset-x-0 z-40 flex items-center justify-center px-md pointer-events-none"
     >
-      <div className="inline-flex items-center p-xs rounded-full bg-light-surface-card/90 dark:bg-dark-surface-card/90 backdrop-blur-md border border-light-outline dark:border-dark-outline shadow-sm gap-xs">
-        {NAV_ITEMS.map(({ id, label, Icon }) => {
-          const isActive = activeView === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => onNavigate(id)}
-              aria-current={isActive ? 'page' : undefined}
-              className={`relative inline-flex items-center gap-xs px-md sm:px-lg py-sm rounded-full font-label text-label-md transition-colors duration-tactile-snap whitespace-nowrap ${
-                isActive
-                  ? 'text-light-on-surface dark:text-dark-on-surface'
-                  : 'text-light-ink-secondary dark:text-dark-ink-secondary hover:text-light-on-surface dark:hover:text-dark-on-surface'
-              }`}
-            >
-              {isActive && (
-                <motion.span
-                  layoutId="dock-active-pill"
-                  transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                  className="absolute inset-0 rounded-full bg-light-surface-well dark:bg-dark-surface-well -z-10"
-                />
-              )}
-              <Icon className="w-4 h-4 stroke-[1.5] flex-shrink-0" />
-              <span className="hidden xs:inline sm:inline">{label}</span>
-              {id === 'today' && activeTimer.habitId && activeView !== 'today' && (
-                <span
-                  title={`Timer running: ${formatSeconds(activeTimer.remainingSec)}`}
-                  className="w-2 h-2 rounded-full bg-light-signal dark:bg-dark-signal animate-pulse"
-                />
-              )}
-            </button>
-          );
-        })}
-      </div>
+      <div className="pointer-events-auto flex items-center gap-sm max-w-full">
+        <div className="inline-flex items-center p-xs rounded-full bg-light-surface-card/90 dark:bg-dark-surface-card/90 backdrop-blur-md border border-light-outline dark:border-dark-outline shadow-sm gap-xs">
+          {NAV_ITEMS.map(({ id, label, Icon }) => {
+            const isActive = activeView === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => onNavigate(id)}
+                aria-current={isActive ? 'page' : undefined}
+                className={`relative inline-flex items-center gap-xs px-md sm:px-lg py-sm rounded-full font-label text-label-md transition-colors duration-tactile-snap whitespace-nowrap ${
+                  isActive
+                    ? 'text-light-on-surface dark:text-dark-on-surface'
+                    : 'text-light-ink-secondary dark:text-dark-ink-secondary hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                }`}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="dock-active-pill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                    className="absolute inset-0 rounded-full bg-light-surface-well dark:bg-dark-surface-well -z-10"
+                  />
+                )}
+                <Icon className="w-4 h-4 stroke-[1.5] flex-shrink-0" />
+                <span className="hidden sm:inline">{label}</span>
+                {id === 'today' && activeTimer.habitId && activeView !== 'today' && (
+                  <span
+                    title={`Timer running: ${formatSeconds(activeTimer.remainingSec)}`}
+                    className="w-2 h-2 rounded-full bg-light-signal dark:bg-dark-signal animate-pulse"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
 
-      <motion.button
-        type="button"
-        onClick={onOpenComposer}
-        whileTap={{ scale: 0.92 }}
-        whileHover={{ scale: 1.04 }}
-        aria-label="Create new ritual"
-        className="flex-shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-sm transition-opacity hover:opacity-95"
-      >
-        <Plus className="w-5 h-5 stroke-[1.75]" />
-      </motion.button>
+        <motion.button
+          type="button"
+          onClick={onOpenComposer}
+          whileTap={{ scale: 0.92 }}
+          whileHover={{ scale: 1.04 }}
+          aria-label="Create new ritual"
+          className="flex-shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-sm transition-opacity hover:opacity-95"
+        >
+          <Plus className="w-5 h-5 stroke-[1.75]" />
+        </motion.button>
+      </div>
     </nav>
   );
 };

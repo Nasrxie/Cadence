@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Plus, Shield, Sparkles } from 'lucide-react';
 import { CircadianWindow, PhaseFilter } from '../types/cadence';
@@ -39,11 +39,27 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer }) => {
     toggleGlobalRestDay,
     simulateDayState,
     resetSeedData,
+    clearSeedData,
     loadStarterPack,
   } = useCadence();
 
   const [showMomentumPopover, setShowMomentumPopover] = useState(false);
   const [showStudioPopover, setShowStudioPopover] = useState(false);
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const ribbonRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (ribbonRef.current) {
+      ribbonRef.current.scrollLeft = ribbonRef.current.scrollWidth;
+    }
+  }, []);
+
+  const flashNotice = (msg: string) => {
+    setStatusNotice(msg);
+    window.setTimeout(() => {
+      setStatusNotice((cur) => (cur === msg ? null : cur));
+    }, 3000);
+  };
 
   const dateISO = state.selectedDate || todayISO;
   const isToday = dateISO === todayISO;
@@ -69,32 +85,32 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer }) => {
     activeHabits.every((h) => isHabitSettledForDay(h, getDayLog(dateISO, h.id), isToday));
 
   return (
-    <div className="max-w-[760px] mx-auto px-xl pt-xl pb-[120px] flex flex-col gap-xl">
+    <div className="w-full max-w-[760px] mx-auto px-lg sm:px-xl pt-xl pb-[120px] flex flex-col gap-xl overflow-x-clip">
       {/* 1. Header & Composite Momentum Ring */}
-      <header className="flex items-start justify-between gap-md relative">
-        <div className="flex flex-col gap-xs">
-          <div className="flex items-center gap-sm">
-            <span className="font-label text-label-sm uppercase text-light-ink-secondary dark:text-dark-ink-secondary tracking-wider whitespace-nowrap">
+      <header className="flex items-start justify-between gap-sm sm:gap-md relative min-w-0">
+        <div className="flex flex-col gap-xs min-w-0 flex-1">
+          <div className="flex items-center flex-wrap gap-x-sm gap-y-0.5">
+            <span className="font-label text-label-sm uppercase text-light-ink-secondary dark:text-dark-ink-secondary tracking-wider">
               {isToday ? getCircadianGreetingLabel() : 'Archive View'}
             </span>
             <span className="w-1 h-1 rounded-full bg-light-ink-muted dark:bg-dark-ink-muted" />
-            <span className="font-mono text-mono-sm text-light-ink-secondary dark:text-dark-ink-secondary tabular-nums whitespace-nowrap">
+            <span className="font-mono text-mono-sm text-light-ink-secondary dark:text-dark-ink-secondary tabular-nums">
               {dateISO}
             </span>
           </div>
-          <h1 className="font-display text-display-lg-mobile sm:text-display-lg text-light-on-surface dark:text-dark-on-surface">
+          <h1 className="font-display text-[26px] leading-[30px] sm:text-display-lg text-light-on-surface dark:text-dark-on-surface tracking-[-0.4px] truncate">
             {formatDateEditorial(dateISO)}
           </h1>
         </div>
 
-        <div className="flex items-center gap-sm">
+        <div className="flex items-center gap-xs sm:gap-sm flex-shrink-0">
           <button
             type="button"
             onClick={() => {
               setShowStudioPopover((v) => !v);
               setShowMomentumPopover(false);
             }}
-            className="inline-flex items-center gap-xs px-md py-xs rounded-full bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline font-label text-label-sm text-light-on-surface-well dark:text-dark-on-surface-well transition-colors hover:border-light-ink-muted dark:hover:border-dark-ink-muted"
+            className="inline-flex items-center gap-xs px-sm sm:px-md py-xs rounded-full bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline font-label text-label-sm text-light-on-surface-well dark:text-dark-on-surface-well transition-colors hover:border-light-ink-muted dark:hover:border-dark-ink-muted"
           >
             <span
               className="w-2.5 h-2.5 rounded-full border border-black/15 dark:border-white/20"
@@ -110,9 +126,9 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer }) => {
               setShowStudioPopover(false);
             }}
             aria-label="Composite Momentum Score"
-            className="flex items-center gap-sm px-md py-xs rounded-full bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline hover:border-light-ink-muted dark:hover:border-dark-ink-muted transition-colors"
+            className="flex items-center gap-xs sm:gap-sm px-sm sm:px-md py-xs rounded-full bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline hover:border-light-ink-muted dark:hover:border-dark-ink-muted transition-colors"
           >
-            <svg className="w-10 h-10 -rotate-90" viewBox="0 0 46 46" aria-hidden="true">
+            <svg className="w-8 h-8 sm:w-10 sm:h-10 -rotate-90" viewBox="0 0 46 46" aria-hidden="true">
               <circle
                 cx="23"
                 cy="23"
@@ -205,7 +221,7 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer }) => {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -6, scale: 0.98 }}
               transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-              className="absolute right-0 top-16 z-30 w-68 p-lg rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline shadow-md flex flex-col gap-md"
+              className="absolute right-0 top-16 z-30 w-72 max-h-[78vh] overflow-y-auto p-lg rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline shadow-md flex flex-col gap-md"
             >
               <div className="flex items-center justify-between">
                 <span className="font-title text-title-sm">Prototype Studio</span>
@@ -271,24 +287,54 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer }) => {
                 ))}
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  resetSeedData();
-                  setShowStudioPopover(false);
-                }}
-                className="w-full px-md py-sm rounded-md border border-light-outline dark:border-dark-outline text-light-primary dark:text-dark-signal font-label text-label-md text-center hover:bg-light-surface-well dark:hover:bg-dark-surface-well transition-colors"
-              >
-                Reset 90-Day Seed Data
-              </button>
+              <div className="flex flex-col gap-xs pt-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearSeedData();
+                    setShowStudioPopover(false);
+                    flashNotice('All seed data removed.');
+                  }}
+                  className="w-full px-md py-sm rounded-md border border-light-outline dark:border-dark-outline text-light-ink-secondary dark:text-dark-ink-secondary font-label text-label-md text-center hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-well dark:hover:bg-dark-surface-well transition-colors"
+                >
+                  Remove Seed Data
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetSeedData();
+                    setShowStudioPopover(false);
+                    flashNotice('90-day seed data restored.');
+                  }}
+                  className="w-full px-md py-sm rounded-md border border-light-outline dark:border-dark-outline text-light-primary dark:text-dark-signal font-label text-label-md text-center hover:bg-light-surface-well dark:hover:bg-dark-surface-well transition-colors"
+                >
+                  Reset 90-Day Seed Data
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {statusNotice && (
+            <motion.div
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-lg py-xs rounded-full bg-light-on-surface dark:bg-dark-on-surface text-light-surface dark:text-dark-surface font-label text-label-sm shadow-md"
+            >
+              {statusNotice}
             </motion.div>
           )}
         </AnimatePresence>
       </header>
 
       {/* 2. 14-Day Temporal Ribbon */}
-      <section aria-label="14-day temporal horizon" className="flex flex-col gap-sm">
-        <div className="flex items-center gap-xs overflow-x-auto no-scrollbar pb-xs">
+      <section aria-label="14-day temporal horizon" className="flex flex-col gap-sm min-w-0">
+        <div
+          ref={ribbonRef}
+          className="flex items-center gap-xs overflow-x-auto no-scrollbar pb-xs w-full"
+        >
           {ribbonDays.map((dISO) => {
             const isSelected = dISO === dateISO;
             const intensity = getDayIntensity(activeHabits, state.logs, dISO, todayISO);
@@ -357,11 +403,11 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer }) => {
       </section>
 
       {/* 3. Phase Filter & Smart Settling Toggle */}
-      <section className="flex items-center justify-between gap-sm">
+      <section className="flex items-center justify-between gap-sm min-w-0">
         <div
           role="tablist"
           aria-label="Circadian windows"
-          className="flex items-center p-xs rounded-full bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline overflow-x-auto no-scrollbar gap-xs"
+          className="flex-1 min-w-0 flex items-center p-xs rounded-full bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline overflow-x-auto no-scrollbar gap-xs"
         >
           {PHASES.map((phase) => {
             const active = state.phaseFilter === phase;

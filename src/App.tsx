@@ -93,7 +93,7 @@ const CadenceShell: React.FC = () => {
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             >
-              <JournalView onJumpToDate={handleJumpToDate} />
+              <JournalView />
             </motion.div>
           )}
         </AnimatePresence>

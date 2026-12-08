@@ -41,6 +41,9 @@ export function computeHabitMomentum(
   let score = Math.max(20, habit.baseMomentum - 6);
   for (let i = -20; i <= 0; i++) {
     const d = addDays(upToDate, i);
+    if (habit.createdAt && d < habit.createdAt) {
+      continue;
+    }
     const log = logs[d]?.[habit.id];
     if (!log) {
       if (d < todayISO) {
@@ -168,6 +171,10 @@ export function get30DaySparkline(
   let m = Math.max(20, habit.baseMomentum - 5);
   for (let i = -29; i <= 0; i++) {
     const d = addDays(todayISO, i);
+    if (habit.createdAt && d < habit.createdAt) {
+      pts.push(Number(m.toFixed(1)));
+      continue;
+    }
     const l = logs[d]?.[habit.id];
     if (l && !l.rest) {
       if (l.completed || (habit.archetype === 'restraint' && l.intact && !l.slipped && d < todayISO)) {
@@ -190,6 +197,7 @@ export function get30DayConsistencyPct(
   let hits = 0;
   for (let i = -29; i <= 0; i++) {
     const d = addDays(todayISO, i);
+    if (habit.createdAt && d < habit.createdAt) continue;
     const l = logs[d]?.[habit.id];
     if (l?.rest) continue;
     validDays++;
@@ -208,17 +216,50 @@ export function getVelocitySeries(
 ): VelocityPoint[] {
   const active = habits.filter((h) => !h.archived);
   const pts: VelocityPoint[] = [];
-  let running = 72.0;
+  if (active.length === 0) {
+    for (let i = -(daysCount - 1); i <= 0; i++) {
+      pts.push({
+        date: addDays(todayISO, i),
+        momentum: 0,
+        completed: 0,
+        total: 0,
+        ratio: 0,
+        allRest: false,
+        overflow: false,
+        avgFriction: 'Steady',
+      });
+    }
+    return pts;
+  }
+
+  const allFresh = active.every((h) => Boolean(h.createdAt));
+  let running = allFresh ? 62.0 : 72.0;
 
   for (let i = -(daysCount - 1); i <= 0; i++) {
     const d = addDays(todayISO, i);
     const dayLogs = logs[d] || {};
+    const existingOnDay = active.filter((h) => !h.createdAt || d >= h.createdAt);
+
+    if (existingOnDay.length === 0) {
+      pts.push({
+        date: d,
+        momentum: 0,
+        completed: 0,
+        total: 0,
+        ratio: 0,
+        allRest: false,
+        overflow: false,
+        avgFriction: 'Steady',
+      });
+      continue;
+    }
+
     let completed = 0;
     let restCount = 0;
     let overflow = false;
     const frictions: Record<FrictionLevel, number> = { Flow: 0, Steady: 0, Heavy: 0 };
 
-    for (const h of active) {
+    for (const h of existingOnDay) {
       const l = dayLogs[h.id];
       if (!l) continue;
       if (l.rest) restCount++;
@@ -231,11 +272,11 @@ export function getVelocitySeries(
       }
     }
 
-    const total = Math.max(1, active.length);
-    const allRest = active.length > 0 && restCount === active.length;
+    const total = Math.max(1, existingOnDay.length);
+    const allRest = existingOnDay.length > 0 && restCount === existingOnDay.length;
     const ratio = completed / total;
 
-    if (!allRest && active.length > 0) {
+    if (!allRest && existingOnDay.length > 0) {
       if (ratio >= 0.65) {
         running = Math.min(96.5, running + (100 - running) * 0.11);
       } else if (d < todayISO || completed > 0) {
@@ -254,7 +295,7 @@ export function getVelocitySeries(
       date: d,
       momentum: Number(running.toFixed(1)),
       completed,
-      total: active.length,
+      total: existingOnDay.length,
       ratio,
       allRest,
       overflow,
@@ -368,6 +409,7 @@ export function computeBehavioralInsights(
   }
 
   // Restraint trigger pattern
+  const activeIds = new Set(active.map((h) => h.id));
   const triggerCounts: Record<SlipTrigger, number> = {
     Stress: 0,
     Social: 0,
@@ -378,7 +420,8 @@ export function computeBehavioralInsights(
     const d = addDays(todayISO, i);
     const dl = logs[d];
     if (!dl) continue;
-    for (const l of Object.values(dl)) {
+    for (const [hId, l] of Object.entries(dl)) {
+      if (!activeIds.has(hId)) continue;
       if (l.slipped && l.trigger) {
         triggerCounts[l.trigger]++;
       }
@@ -395,10 +438,10 @@ export function computeBehavioralInsights(
 
   return {
     anchor: {
-      anchorName: morningAnchor?.name || 'Morning Anchor',
-      partnerName: timedOrSecondary?.name || 'Focus Block',
-      liftMinutesOrPct: hasAnchorData ? anchorLift : '+24m',
-      hasData: Boolean(morningAnchor && timedOrSecondary),
+      anchorName: morningAnchor?.name || '',
+      partnerName: timedOrSecondary?.name || '',
+      liftMinutesOrPct: anchorLift,
+      hasData: hasAnchorData,
     },
     recovery: {
       pauseDays: pauseLen,

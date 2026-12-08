@@ -70,13 +70,19 @@ function loadInitialState(todayISO: string): CadenceState {
     try {
       const parsed = JSON.parse(raw) as CadenceState;
       if (parsed && Array.isArray(parsed.habits) && parsed.logs) {
-        const seedFallback = createSeedData(todayISO);
+        const hasAnyLogs = Object.keys(parsed.logs).length > 0;
+        const defaultJournal =
+          parsed.journal !== undefined
+            ? parsed.journal
+            : parsed.habits.length === 0 && !hasAnyLogs
+            ? {}
+            : createSeedData(todayISO).journal;
         return {
           ...parsed,
           theme: normalizeTheme(parsed.theme),
           selectedDate: parsed.selectedDate || todayISO,
           wireframeMode: Boolean(parsed.wireframeMode),
-          journal: parsed.journal || seedFallback.journal,
+          journal: defaultJournal,
         };
       }
     } catch {
@@ -119,6 +125,7 @@ interface CadenceContextValue {
   toggleGlobalRestDay: (dateISO: string) => void;
   simulateDayState: (mode: 'midday' | 'complete' | 'fresh' | 'empty') => void;
   resetSeedData: () => void;
+  clearSeedData: () => void;
   loadStarterPack: () => void;
   saveHabit: (draft: HabitDraftInput, existingId?: string) => void;
   updateHabitWindow: (habitId: string, window: CircadianWindow) => void;
@@ -251,36 +258,37 @@ export const CadenceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     cycleTheme();
   }, [cycleTheme]);
 
-  const saveJournalEntry = useCallback((dateISO: string, patch: Partial<JournalEntry>) => {
+  const saveJournalEntry = useCallback((entryKey: string, patch: Partial<JournalEntry>) => {
     setState((prev) => {
-      const existing: JournalEntry = prev.journal[dateISO] || {
-        date: dateISO,
+      const fallbackDate = patch.date || (/^\d{4}-\d{2}-\d{2}$/.test(entryKey) ? entryKey : todayISO);
+      const existing: JournalEntry = prev.journal[entryKey] || {
+        id: entryKey,
+        date: fallbackDate,
+        title: '',
         mood: 'Grounded',
-        energy: 3,
-        prompt: 'What created the most ease today?',
         body: '',
-        carryForward: '',
         updatedAt: new Date().toISOString(),
       };
       return {
         ...prev,
         journal: {
           ...prev.journal,
-          [dateISO]: {
+          [entryKey]: {
             ...existing,
             ...patch,
-            date: dateISO,
+            id: entryKey,
+            date: patch.date || existing.date || fallbackDate,
             updatedAt: new Date().toISOString(),
           },
         },
       };
     });
-  }, []);
+  }, [todayISO]);
 
-  const deleteJournalEntry = useCallback((dateISO: string) => {
+  const deleteJournalEntry = useCallback((entryKey: string) => {
     setState((prev) => {
       const nextJournal = { ...prev.journal };
-      delete nextJournal[dateISO];
+      delete nextJournal[entryKey];
       return {
         ...prev,
         journal: nextJournal,
@@ -359,18 +367,44 @@ export const CadenceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     });
   }, []);
 
+  const clearSeedData = useCallback(() => {
+    setActiveTimer({
+      habitId: null,
+      remainingSec: 0,
+      totalSec: 0,
+      running: false,
+    });
+    setState((prev) => {
+      const next: CadenceState = {
+        theme: prev.theme,
+        selectedDate: todayISO,
+        phaseFilter: 'All',
+        hideSettled: false,
+        expandedHabitId: null,
+        wireframeMode: prev.wireframeMode,
+        habits: [],
+        logs: {},
+        journal: {},
+      };
+      safeSetStorage(STORAGE_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, [todayISO]);
+
   const simulateDayState = useCallback(
     (mode: 'midday' | 'complete' | 'fresh' | 'empty') => {
       if (mode === 'empty') {
-        setState((prev) => ({
-          ...prev,
-          habits: [],
-          expandedHabitId: null,
-        }));
+        clearSeedData();
         return;
       }
 
       if (mode === 'midday') {
+        setActiveTimer({
+          habitId: null,
+          remainingSec: 0,
+          totalSec: 0,
+          running: false,
+        });
         setState((prev) => {
           const freshSeed = createSeedData(todayISO);
           return {
@@ -421,27 +455,41 @@ export const CadenceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         };
       });
     },
-    [todayISO]
+    [clearSeedData, todayISO]
   );
 
   const resetSeedData = useCallback(() => {
-    setState((prev) => ({
-      ...createSeedData(todayISO),
-      theme: prev.theme,
-      wireframeMode: prev.wireframeMode,
-    }));
+    setActiveTimer({
+      habitId: null,
+      remainingSec: 0,
+      totalSec: 0,
+      running: false,
+    });
+    setState((prev) => {
+      const next: CadenceState = {
+        ...createSeedData(todayISO),
+        theme: prev.theme,
+        wireframeMode: prev.wireframeMode,
+      };
+      safeSetStorage(STORAGE_KEY, JSON.stringify(next));
+      return next;
+    });
   }, [todayISO]);
 
   const loadStarterPack = useCallback(() => {
-    setState((prev) => {
-      const seed = createSeedData(todayISO);
-      return {
-        ...seed,
-        theme: prev.theme,
-        wireframeMode: prev.wireframeMode,
-        habits: STARTER_HABITS.map((h) => ({ ...h })),
-      };
-    });
+    setState((prev) => ({
+      ...prev,
+      selectedDate: todayISO,
+      phaseFilter: 'All',
+      hideSettled: false,
+      expandedHabitId: null,
+      habits: STARTER_HABITS.map((h) => ({
+        ...h,
+        baseMomentum: 62.0,
+        bestVelocity: 62.0,
+        createdAt: todayISO,
+      })),
+    }));
   }, [todayISO]);
 
   const saveHabit = useCallback(
@@ -512,11 +560,25 @@ export const CadenceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, []);
 
   const deleteHabit = useCallback((habitId: string) => {
-    setState((prev) => ({
-      ...prev,
-      habits: prev.habits.filter((h) => h.id !== habitId),
-      expandedHabitId: prev.expandedHabitId === habitId ? null : prev.expandedHabitId,
-    }));
+    setState((prev) => {
+      const nextLogs: CadenceState['logs'] = {};
+      for (const [dateKey, dayMap] of Object.entries(prev.logs)) {
+        if (!dayMap[habitId]) {
+          nextLogs[dateKey] = dayMap;
+        } else {
+          const { [habitId]: _, ...restDay } = dayMap;
+          if (Object.keys(restDay).length > 0) {
+            nextLogs[dateKey] = restDay;
+          }
+        }
+      }
+      return {
+        ...prev,
+        habits: prev.habits.filter((h) => h.id !== habitId),
+        logs: nextLogs,
+        expandedHabitId: prev.expandedHabitId === habitId ? null : prev.expandedHabitId,
+      };
+    });
   }, []);
 
   const startTimer = useCallback(
@@ -601,6 +663,7 @@ export const CadenceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     toggleGlobalRestDay,
     simulateDayState,
     resetSeedData,
+    clearSeedData,
     loadStarterPack,
     saveHabit,
     updateHabitWindow,

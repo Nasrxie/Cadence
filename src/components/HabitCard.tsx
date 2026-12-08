@@ -422,7 +422,7 @@ export const HabitCard: React.FC<HabitCardProps> = ({ habit, log, dateISO, index
               onPointerUp={() => {
                 draggingRef.current = false;
               }}
-              className="flex-1 h-7 rounded-full bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline relative cursor-ew-resize select-none flex items-center px-md touch-none"
+              className="flex-1 min-w-0 h-7 rounded-full bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline relative cursor-ew-resize select-none flex items-center px-md touch-none"
             >
               <span className="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface tabular-nums pointer-events-none">
                 {log.value} / {habit.target} {habit.unit}
@@ -480,7 +480,7 @@ export const HabitCard: React.FC<HabitCardProps> = ({ habit, log, dateISO, index
                     }}
                   />
                 </div>
-                <div className="flex items-center justify-between gap-sm pt-xs">
+                <div className="flex items-center justify-between gap-sm pt-xs flex-wrap">
                   <button
                     type="button"
                     onClick={cancelTimer}

@@ -101,24 +101,28 @@ export const DynamicsView: React.FC<DynamicsViewProps> = ({ onJumpToDate }) => {
   );
 
   const frictionCounts = useMemo(() => {
+    const activeIds = new Set(activeHabits.map((h) => h.id));
     let flow = 0;
     let steady = 0;
     let heavy = 0;
     for (const s of series) {
       const dl = state.logs[s.date] || {};
-      for (const l of Object.values(dl)) {
+      for (const [hId, l] of Object.entries(dl)) {
+        if (!activeIds.has(hId)) continue;
         if (l.friction === 'Flow') flow++;
         else if (l.friction === 'Steady') steady++;
         else if (l.friction === 'Heavy') heavy++;
       }
     }
-    const total = Math.max(1, flow + steady + heavy);
+    const rawTotal = flow + steady + heavy;
+    const total = Math.max(1, rawTotal);
     return {
       flowPct: Math.round((flow / total) * 100),
       steadyPct: Math.round((steady / total) * 100),
       heavyPct: Math.round((heavy / total) * 100),
+      hasData: rawTotal > 0,
     };
-  }, [series, state.logs]);
+  }, [activeHabits, series, state.logs]);
 
   const insights = useMemo(
     () => computeBehavioralInsights(activeHabits, state.logs, todayISO),
@@ -139,7 +143,7 @@ export const DynamicsView: React.FC<DynamicsViewProps> = ({ onJumpToDate }) => {
   };
 
   return (
-    <div className="max-w-[1040px] mx-auto px-xl pt-xl pb-[120px] flex flex-col gap-xl">
+    <div className="w-full max-w-[1040px] mx-auto px-lg sm:px-xl pt-xl pb-[120px] flex flex-col gap-xl overflow-x-clip">
       <header className="flex items-end justify-between gap-md">
         <div className="flex flex-col gap-xs">
           <span className="font-label text-label-sm uppercase tracking-wider text-light-ink-secondary dark:text-dark-ink-secondary">
@@ -171,7 +175,18 @@ export const DynamicsView: React.FC<DynamicsViewProps> = ({ onJumpToDate }) => {
         </div>
       )}
 
-      {/* Timeframe Selector */}
+      {activeHabits.length === 0 ? (
+        <section className="py-3xl px-xl rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex flex-col items-center text-center gap-sm">
+          <h2 className="font-display text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+            No telemetry yet
+          </h2>
+          <p className="font-body text-body-md text-light-ink-secondary dark:text-dark-ink-secondary max-w-md">
+            Add and log rituals on Today to see momentum velocity, consistency, and behavioral patterns.
+          </p>
+        </section>
+      ) : (
+        <>
+          {/* Timeframe Selector */}
       <div
         role="tablist"
         aria-label="Timeframe"
@@ -247,7 +262,7 @@ export const DynamicsView: React.FC<DynamicsViewProps> = ({ onJumpToDate }) => {
             onPointerMove={(e) => handleScrub(e.clientX)}
             onPointerDown={(e) => handleScrub(e.clientX)}
             onPointerLeave={() => setScrubIndex(null)}
-            className="w-full h-44 overflow-visible cursor-crosshair select-none touch-none"
+            className="w-full h-44 overflow-hidden cursor-crosshair select-none touch-none"
           >
             <defs>
               <linearGradient id="velGrad" x1="0" y1="0" x2="0" y2="1">
@@ -340,7 +355,7 @@ export const DynamicsView: React.FC<DynamicsViewProps> = ({ onJumpToDate }) => {
           )}
         </div>
 
-        <div className="grid grid-cols-12 gap-sm">
+        <div className="grid grid-cols-12 gap-xs sm:gap-sm">
           {matrixSeries.map((pt) => {
             const isSelected = matrixSelectedDate === pt.date;
             let tileCls =
@@ -424,7 +439,9 @@ export const DynamicsView: React.FC<DynamicsViewProps> = ({ onJumpToDate }) => {
         <article className="p-xl rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex flex-col gap-md">
           <h2 className="font-title text-title-sm">Effort-to-Consistency</h2>
           <p className="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary">
-            Perceived friction distribution across logged rituals ({timeframe}).
+            {frictionCounts.hasData
+              ? `Perceived friction distribution across logged rituals (${timeframe}).`
+              : `No friction ratings logged yet (${timeframe}).`}
           </p>
           <div className="flex h-3 rounded-full overflow-hidden bg-light-surface-well dark:bg-dark-surface-well">
             <div
@@ -464,12 +481,18 @@ export const DynamicsView: React.FC<DynamicsViewProps> = ({ onJumpToDate }) => {
             <span className="font-label text-label-sm uppercase text-light-primary dark:text-dark-signal">
               Anchor Effect
             </span>
-            <p className="font-body text-body-md">
-              On days you complete <strong>{insights.anchor.anchorName}</strong>,{' '}
-              {insights.anchor.partnerName} averages{' '}
-              <span className="font-mono tabular-nums">{insights.anchor.liftMinutesOrPct}</span>{' '}
-              higher output.
-            </p>
+            {insights.anchor.hasData ? (
+              <p className="font-body text-body-md">
+                On days you complete <strong>{insights.anchor.anchorName}</strong>,{' '}
+                {insights.anchor.partnerName} averages{' '}
+                <span className="font-mono tabular-nums">{insights.anchor.liftMinutesOrPct}</span>{' '}
+                higher output.
+              </p>
+            ) : (
+              <p className="font-body text-body-md text-light-ink-secondary dark:text-dark-ink-secondary">
+                Log a few more days across your rituals to surface anchor correlation lift.
+              </p>
+            )}
           </article>
 
           <article className="p-xl rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex flex-col gap-xs">
@@ -496,6 +519,8 @@ export const DynamicsView: React.FC<DynamicsViewProps> = ({ onJumpToDate }) => {
           </article>
         </div>
       </section>
+        </>
+      )}
     </div>
   );
 };

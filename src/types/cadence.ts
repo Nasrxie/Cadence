@@ -15,12 +15,14 @@ export type AppView = 'today' | 'dynamics' | 'rituals' | 'journal';
 export type JournalMood = 'Grounded' | 'Clear' | 'Quiet' | 'Restless' | 'Tired';
 
 export interface JournalEntry {
+  id?: string;
   date: string;
+  title?: string;
   mood: JournalMood;
-  energy: 1 | 2 | 3 | 4 | 5;
-  prompt: string;
+  energy?: 1 | 2 | 3 | 4 | 5;
+  prompt?: string;
   body: string;
-  carryForward: string;
+  carryForward?: string;
   updatedAt: string;
 }
 

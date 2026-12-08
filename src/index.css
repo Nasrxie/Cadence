@@ -85,6 +85,13 @@
 
   html {
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    overflow-x: clip;
+    max-width: 100%;
+  }
+
+  body {
+    overflow-x: clip;
+    max-width: 100%;
   }
 }
 
