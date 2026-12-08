@@ -6,9 +6,13 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import { Session, User } from '@supabase/supabase-js';
+import { EmailOtpType, Session, User } from '@supabase/supabase-js';
 import { Capacitor } from '@capacitor/core';
+import { App as CapacitorApp } from '@capacitor/app';
+import { Browser } from '@capacitor/browser';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+
+const NATIVE_AUTH_CALLBACK = 'com.cadence.app://auth-callback';
 
 export interface UserProfile {
   id: string;
@@ -23,6 +27,7 @@ interface AuthContextValue {
   session: Session | null;
   user: User | null;
   profile: UserProfile | null;
+  authCallbackError: string | null;
   sendEmailOtp: (email: string) => Promise<{ error: string | null }>;
   verifyEmailOtp: (email: string, token: string) => Promise<{ error: string | null }>;
   signInWithGoogle: () => Promise<{ error: string | null }>;
@@ -53,6 +58,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [authCallbackError, setAuthCallbackError] = useState<string | null>(null);
 
   const loadProfile = useCallback(async (userId: string) => {
     if (!supabase) return;
@@ -121,18 +127,114 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [loadProfile]);
 
+  useEffect(() => {
+    if (!supabase || !Capacitor.isNativePlatform()) return;
+    const client = supabase;
+    let active = true;
+    const handledUrls = new Set<string>();
+
+    const handleAuthCallbackUrl = async (rawUrl: string) => {
+      if (!rawUrl || !rawUrl.startsWith(NATIVE_AUTH_CALLBACK) || handledUrls.has(rawUrl)) {
+        return;
+      }
+      handledUrls.add(rawUrl);
+
+      try {
+        await Browser.close();
+      } catch {
+        // Browser may not have been opened (e.g. clicked magic link from email app)
+      }
+
+      try {
+        const parsed = new URL(rawUrl);
+        const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ''));
+
+        const errMsg =
+          parsed.searchParams.get('error_description') ||
+          parsed.searchParams.get('error') ||
+          hashParams.get('error_description') ||
+          hashParams.get('error');
+
+        if (errMsg) {
+          if (active) setAuthCallbackError(errMsg);
+          return;
+        }
+
+        const code = parsed.searchParams.get('code');
+        if (code) {
+          const { error } = await client.auth.exchangeCodeForSession(code);
+          if (error && active) setAuthCallbackError(error.message);
+          else if (active) setAuthCallbackError(null);
+          return;
+        }
+
+        const tokenHash = parsed.searchParams.get('token_hash');
+        if (tokenHash) {
+          const otpType = (parsed.searchParams.get('type') as EmailOtpType) || 'email';
+          const { error } = await client.auth.verifyOtp({
+            token_hash: tokenHash,
+            type: otpType,
+          });
+          if (error && active) setAuthCallbackError(error.message);
+          else if (active) setAuthCallbackError(null);
+          return;
+        }
+
+        const accessToken =
+          hashParams.get('access_token') || parsed.searchParams.get('access_token');
+        const refreshToken =
+          hashParams.get('refresh_token') || parsed.searchParams.get('refresh_token');
+
+        if (accessToken && refreshToken) {
+          const { error } = await client.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+          });
+          if (error && active) setAuthCallbackError(error.message);
+          else if (active) setAuthCallbackError(null);
+        }
+      } catch (err) {
+        if (active) {
+          setAuthCallbackError(
+            err instanceof Error ? err.message : 'Unable to complete mobile sign-in.'
+          );
+        }
+      }
+    };
+
+    const listenerPromise = CapacitorApp.addListener('appUrlOpen', ({ url }) => {
+      handleAuthCallbackUrl(url);
+    });
+
+    CapacitorApp.getLaunchUrl()
+      .then((launch) => {
+        if (launch?.url) {
+          handleAuthCallbackUrl(launch.url);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+      listenerPromise.then((handle) => handle.remove()).catch(() => {});
+    };
+  }, []);
+
   const sendEmailOtp = useCallback(async (email: string) => {
     if (!supabase) return { error: 'Supabase is not configured.' };
     const cleanEmail = email.trim();
     if (!cleanEmail) return { error: 'Please enter your email address.' };
+    setAuthCallbackError(null);
 
     const redirectUrl = Capacitor.isNativePlatform()
-      ? import.meta.env.VITE_AUTH_REDIRECT_URL?.trim() || undefined
+      ? NATIVE_AUTH_CALLBACK
       : window.location.origin;
 
     const { error } = await supabase.auth.signInWithOtp({
       email: cleanEmail,
-      options: redirectUrl ? { emailRedirectTo: redirectUrl } : undefined,
+      options: {
+        emailRedirectTo: redirectUrl,
+      },
     });
     return { error: error ? error.message : null };
   }, []);
@@ -144,6 +246,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!cleanEmail || !cleanToken) {
       return { error: 'Enter both your email and the verification code.' };
     }
+    setAuthCallbackError(null);
     const { error } = await supabase.auth.verifyOtp({
       email: cleanEmail,
       token: cleanToken,
@@ -154,6 +257,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signInWithGoogle = useCallback(async () => {
     if (!supabase) return { error: 'Supabase is not configured.' };
+    setAuthCallbackError(null);
+
+    if (Capacitor.isNativePlatform()) {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: NATIVE_AUTH_CALLBACK,
+          skipBrowserRedirect: true,
+        },
+      });
+      if (error) return { error: error.message };
+      if (data?.url) {
+        await Browser.open({ url: data.url });
+      }
+      return { error: null };
+    }
+
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
@@ -205,6 +325,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       session,
       user: session?.user ?? null,
       profile,
+      authCallbackError,
       sendEmailOtp,
       verifyEmailOtp,
       signInWithGoogle,
@@ -213,6 +334,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       refreshProfile,
     }),
     [
+      authCallbackError,
       loading,
       session,
       profile,
