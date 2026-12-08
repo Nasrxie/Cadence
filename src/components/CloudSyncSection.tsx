@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { Cloud, CloudOff, Copy, Check, LogOut, RefreshCw, AlertTriangle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCadence } from '../context/CadenceContext';
@@ -20,6 +21,7 @@ export const CloudSyncSection: React.FC<CloudSyncSectionProps> = ({ onFlashNotic
   } = useAuth();
   const { syncStatus, syncError, syncConflict, resolveSyncConflict, forceSyncNow } = useCadence();
 
+  const isNative = Capacitor.isNativePlatform();
   const [email, setEmail] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [otpSent, setOtpSent] = useState(false);
@@ -51,7 +53,11 @@ export const CloudSyncSection: React.FC<CloudSyncSectionProps> = ({ onFlashNotic
       setAuthMsg(error);
     } else {
       setOtpSent(true);
-      setAuthMsg('Magic link & code sent. Check your inbox.');
+      setAuthMsg(
+        isNative
+          ? '6-digit code sent. Check your email and enter the code below.'
+          : 'Magic link & code sent. Check your inbox.'
+      );
     }
   };
 
@@ -158,14 +164,20 @@ export const CloudSyncSection: React.FC<CloudSyncSectionProps> = ({ onFlashNotic
           </form>
         )}
 
-        <button
-          type="button"
-          onClick={handleGoogle}
-          disabled={busy}
-          className="w-full px-md py-xs rounded-DEFAULT border border-light-outline dark:border-dark-outline bg-light-surface-card dark:bg-dark-surface-card font-label text-label-sm text-light-on-surface dark:text-dark-on-surface hover:border-light-ink-muted transition-colors disabled:opacity-50"
-        >
-          Continue with Google
-        </button>
+        {!isNative ? (
+          <button
+            type="button"
+            onClick={handleGoogle}
+            disabled={busy}
+            className="w-full px-md py-xs rounded-DEFAULT border border-light-outline dark:border-dark-outline bg-light-surface-card dark:bg-dark-surface-card font-label text-label-sm text-light-on-surface dark:text-dark-on-surface hover:border-light-ink-muted transition-colors disabled:opacity-50"
+          >
+            Continue with Google
+          </button>
+        ) : (
+          <p className="font-body text-body-sm text-light-ink-muted dark:text-dark-ink-muted leading-snug">
+            Enter your email above and verify with the 6-digit code sent to your inbox.
+          </p>
+        )}
 
         {authMsg && (
           <p className="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary leading-snug">

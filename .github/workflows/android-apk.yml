@@ -24,6 +24,9 @@ jobs:
         run: npm ci
 
       - name: Build web bundle
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://einvslvxojprdaowdvqs.supabase.co' }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_cc0LXborUWv5lQeC9PDNgA_nApi-qS5' }}
         run: npm run build
 
       - name: Sync Capacitor Android project
