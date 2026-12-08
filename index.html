@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <script>
@@ -26,8 +26,20 @@
             if (t === 'light') t = 'alabaster';
             if (t) {
               document.documentElement.setAttribute('data-theme', t);
-              if (t === 'obsidian' || t === 'slate') {
+              if (t === 'obsidian' || t === 'slate' || t === 'manor') {
                 document.documentElement.classList.add('dark');
+              }
+              var meta = document.querySelector('meta[name="theme-color"]');
+              var colors = {
+                alabaster: '#F7F6F2',
+                linen: '#F2F4F0',
+                parchment: '#F5EFE4',
+                obsidian: '#0D0D0C',
+                slate: '#0E1216',
+                manor: '#09080A',
+              };
+              if (meta && colors[t]) {
+                meta.setAttribute('content', colors[t]);
               }
             }
           }
@@ -52,6 +64,7 @@
       html[data-theme='parchment'] #cadence-boot-splash { background-color: #F5EFE4; color: #221D17; }
       html[data-theme='obsidian'] #cadence-boot-splash { background-color: #0D0D0C; color: #F3F1EB; }
       html[data-theme='slate'] #cadence-boot-splash { background-color: #0E1216; color: #EDF1F5; }
+      html[data-theme='manor'] #cadence-boot-splash { background-color: #09080A; color: #EDE6DC; }
       #cadence-boot-splash .boot-wordmark {
         font-family: 'Instrument Serif', Georgia, serif;
         font-size: 24px;

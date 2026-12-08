@@ -68,6 +68,17 @@ export const CADENCE_THEMES: ThemeMeta[] = [
     signalHex: '#D97A4A',
     calmHex: '#6E9D90',
   },
+  {
+    id: 'manor',
+    name: 'Haunting Adeline',
+    shortName: 'Adeline',
+    description: 'Manor nocturne · crimson & aged gold',
+    isDark: true,
+    surfaceHex: '#09080A',
+    cardHex: '#121013',
+    signalHex: '#C4233C',
+    calmHex: '#B89658',
+  },
 ];
 
 export function normalizeTheme(raw: unknown): ThemeMode {
@@ -78,7 +89,8 @@ export function normalizeTheme(raw: unknown): ThemeMode {
     raw === 'linen' ||
     raw === 'parchment' ||
     raw === 'obsidian' ||
-    raw === 'slate'
+    raw === 'slate' ||
+    raw === 'manor'
   ) {
     return raw;
   }

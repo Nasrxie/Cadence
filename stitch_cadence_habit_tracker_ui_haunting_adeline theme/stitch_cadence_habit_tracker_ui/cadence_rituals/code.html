@@ -1,0 +1,405 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cadence — Rituals</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-terracotta': '#C85A32',
+        'deep-sage': '#4A6B5D',
+        'subtle-amber': '#C48A3B',
+        'primary-10': '#390C00',
+        'primary-40': '#A23E18',
+        'primary-90': '#FFDBCF',
+        'primary-95': '#FFEDE8',
+        'secondary-20': '#15362A',
+        'secondary-40': '#446557',
+        'secondary-90': '#C6EBD9',
+        'secondary-95': '#D4F9E7',
+        'tertiary-40': '#845402',
+        'tertiary-90': '#FFDDB7',
+        'tertiary-95': '#FFEEDE',
+        'neutral-10': '#1D1C16',
+        'neutral-90': '#E7E2D9',
+        'neutral-95': '#F5F0E7',
+        'light-surface': '#F7F6F2',
+        'light-on-surface': '#171614',
+        'light-surface-card': '#FFFFFF',
+        'light-on-surface-card': '#171614',
+        'light-surface-well': '#EFECE6',
+        'light-on-surface-well': '#171614',
+        'light-primary': '#A23E18',
+        'light-on-primary': '#FFFFFF',
+        'light-secondary': '#4A6B5D',
+        'light-on-secondary': '#FFFFFF',
+        'light-signal': '#C85A32',
+        'light-calm': '#4A6B5D',
+        'light-caution': '#C48A3B',
+        'light-ink-secondary': '#6F6C65',
+        'light-ink-muted': '#A6A29A',
+        'light-outline': '#E3E0D8',
+        'dark-surface': '#0D0D0C',
+        'dark-on-surface': '#F3F1EB',
+        'dark-surface-card': '#161614',
+        'dark-on-surface-card': '#F3F1EB',
+        'dark-surface-well': '#1F1F1C',
+        'dark-on-surface-well': '#F3F1EB',
+        'dark-primary': '#DF6E45',
+        'dark-on-primary': '#1D1C16',
+        'dark-secondary': '#6B9483',
+        'dark-on-secondary': '#0D0D0C',
+        'dark-signal': '#DF6E45',
+        'dark-calm': '#6B9483',
+        'dark-caution': '#D69D4E',
+        'dark-ink-secondary': '#8F8C84',
+        'dark-ink-muted': '#55534E',
+        'dark-outline': '#262522',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        'section': '40px',
+      },
+      fontFamily: {
+        'display': ['"Cormorant Garamond"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '400' }],
+        'display-manor': ['40px', { lineHeight: '44px', letterSpacing: '-0.8px', fontWeight: '500' }],
+        'display-manor-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.64px', fontWeight: '500' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.36px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.27px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '20px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.6px', fontWeight: '600' }],
+        'mono-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.4px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'tactile-snap': '180ms',
+        'card-expand': '280ms',
+        'sheet-enter': '350ms',
+      },
+      transitionDelay: {
+        'tactile-snap': '0ms',
+        'card-expand': '0ms',
+        'sheet-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'tactile-snap': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'card-expand': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'sheet-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&amp;family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&amp;family=Instrument+Serif:ital@0;1&amp;family=JetBrains+Mono:wght@400;500&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    [data-theme="manor"] body { background-color: #09080A !important; color: #EDE6DC !important; }
+    [data-theme="manor"] .font-display { font-family: "Cinzel", serif !important; letter-spacing: 0.02em !important; font-weight: 500 !important; }
+    [data-theme="manor"] .font-title { font-family: "Cormorant Garamond", serif !important; font-size: 17px !important; }
+    [data-theme="manor"] .bg-dark-surface-card { background-color: rgba(18, 16, 19, 0.88) !important; backdrop-filter: blur(6px); border-color: rgba(214, 198, 178, 0.09) !important; }
+    [data-theme="manor"] .bg-dark-surface-well { background-color: rgba(26, 22, 28, 0.90) !important; border-color: rgba(214, 198, 178, 0.09) !important; }
+    [data-theme="manor"] .text-dark-on-surface { color: #EDE6DC !important; }
+    [data-theme="manor"] .text-dark-ink-secondary,
+    [data-theme="manor"] .dark\:text-dark-ink-secondary { color: #B4ACB0 !important; }
+    [data-theme="manor"] .text-dark-ink-muted { color: #544D52 !important; }
+    [data-theme="manor"] .border-dark-outline { border-color: rgba(214, 198, 178, 0.09) !important; }
+    [data-theme="manor"] .text-dark-signal,
+    [data-theme="manor"] .dark\:text-dark-signal { color: #EB4D65 !important; }
+    [data-theme="manor"] .stroke-dark-signal,
+    [data-theme="manor"] .dark\:stroke-dark-signal { stroke: #E02E4A !important; }
+    [data-theme="manor"] .bg-dark-primary,
+    [data-theme="manor"] .dark\:bg-dark-primary,
+    [data-theme="manor"] nav a[aria-label="Create new ritual"] { background-color: #C4233C !important; color: #EDE6DC !important; }
+    [data-theme="manor"] .manor-dock {
+      background-color: rgba(18, 16, 19, 0.80) !important;
+      backdrop-filter: blur(20px) !important;
+      border-color: rgba(214, 198, 178, 0.1) !important;
+      border-top-color: rgba(184, 150, 88, 0.38) !important;
+    }
+    #manor-grain, #manor-bg-art { display: none; }
+    [data-theme="manor"] #manor-grain,
+    [data-theme="manor"] #manor-bg-art { display: block; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body transition-colors duration-200">
+  <img id="manor-bg-art" src="https://lh3.googleusercontent.com/aida/ALJJyrDa1maIDx4MdM5RcoE4gXa6Oy3SdU4fzcXMNiobzsFLfaqQNA3OMK90r_DZk-i182Vi83bkwa2WnV4PUMLQ7rAA2ucFYTclsFkhnn7MhcK8a9Q-TlgC7VZFxl2-pCweGefhzn2k5TuBUOHsvZ4rtZCDcO9CWHmx64FyRvigYBOvYL_otD5gxMhJjpOL8g4-wKM5AoyMIDbSuinJ7V_-bfS-_VfGYlWxvjHlTI_hb838qvI6w4heso2OqRE" alt class="fixed inset-0 w-full h-full object-cover pointer-events-none z-0 opacity-[0.14]" aria-hidden="true">
+  <svg id="manor-grain" class="fixed inset-0 w-full h-full pointer-events-none z-50 opacity-[0.025]" aria-hidden="true">
+    <filter id="manorNoise"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch"></feTurbulence></filter>
+    <rect width="100%" height="100%" filter="url(#manorNoise)"></rect>
+  </svg>
+  <div id="app" class="relative z-10 min-h-[884px] max-w-[760px] mx-auto px-xl pt-xl pb-[120px] flex flex-col gap-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Rendered dynamically -->
+  </div>
+
+  <!-- Floating Bottom Dock -->
+  <nav aria-label="Primary navigation" class="fixed bottom-xl left-1/2 -translate-x-1/2 z-40 flex items-center gap-sm">
+    <div class="manor-dock inline-flex items-center p-xs rounded-full bg-light-surface-card/90 dark:bg-dark-surface-card/90 backdrop-blur-md border border-light-outline dark:border-dark-outline shadow-sm gap-xs">
+      <a href="../today/Today.html" class="inline-flex items-center gap-xs px-md py-sm rounded-full text-light-ink-secondary dark:text-dark-ink-secondary hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-md transition-colors duration-tactile-snap">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+        <span data-design-text-token="label-md">Today</span>
+      </a>
+      <a href="../dynamics/Dynamics.html" class="inline-flex items-center gap-xs px-md py-sm rounded-full text-light-ink-secondary dark:text-dark-ink-secondary hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-md transition-colors duration-tactile-snap">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+        <span data-design-text-token="label-md">Dynamics</span>
+      </a>
+      <a href="../rituals/Rituals.html" aria-current="page" class="inline-flex items-center gap-xs px-lg py-sm rounded-full bg-light-surface-well dark:bg-dark-surface-well text-light-on-surface dark:text-dark-on-surface font-label text-label-md transition-colors duration-tactile-snap">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="14" rx="1"></rect><rect width="7" height="7" x="3" y="14" rx="1"></rect></svg>
+        <span data-design-text-token="label-md">Rituals</span>
+      </a>
+    </div>
+    <a href="../composer/HabitComposer.html" aria-label="Create new ritual" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-sm transition-transform duration-tactile-snap active:scale-95 hover:opacity-90">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+    </a>
+  </nav>
+
+  <script>
+    (function() {
+      const STORAGE_KEY = 'cadence_v2_manor_state';
+      const TODAY_ISO = '2026-12-07';
+
+      function safeGetStorage(key) {
+        try { return window.localStorage ? window.localStorage.getItem(key) : null; } catch (e) { return null; }
+      }
+      function safeSetStorage(key, val) {
+        try { if (window.localStorage) window.localStorage.setItem(key, val); } catch (e) {}
+      }
+      function addDays(iso, delta) {
+        const d = new Date(iso + 'T12:00:00Z');
+        d.setUTCDate(d.getUTCDate() + delta);
+        return d.toISOString().slice(0, 10);
+      }
+      function pseudoRand(seed) {
+        let x = Math.sin(seed * 9301 + 49297) * 233280;
+        return x - Math.floor(x);
+      }
+
+      function createSeedData() {
+        const habits = [
+          { id: 'h1', name: 'Morning Sunlight Walk', cue: '10 mins outside before checking messages', archetype: 'ritual', window: 'Morning', target: 1, unit: '', baseMomentum: 91.4, bestVelocity: 94.8, gracePerWeek: 1 },
+          { id: 'h2', name: 'Deep Work Session', cue: 'Single-tasking block with phone in another room', archetype: 'timed', window: 'Morning', target: 90, unit: 'm', baseMomentum: 84.6, bestVelocity: 89.2, gracePerWeek: 1 },
+          { id: 'h3', name: 'Hydration', cue: 'Mineral water across the day', archetype: 'quantified', window: 'Anytime', target: 2.5, step: 0.25, unit: 'L', baseMomentum: 82.4, bestVelocity: 88.0, gracePerWeek: 1 },
+          { id: 'h4', name: 'Mobility & Decompression', cue: 'Thoracic spine & hip opener between blocks', archetype: 'timed', window: 'Midday', target: 15, unit: 'm', baseMomentum: 66.5, bestVelocity: 74.0, gracePerWeek: 2 },
+          { id: 'h5', name: 'No Caffeine After 2 PM', cue: 'Protect deep sleep architecture', archetype: 'restraint', window: 'Midday', target: 1, unit: '', baseMomentum: 88.0, bestVelocity: 92.5, gracePerWeek: 1 },
+          { id: 'h6', name: 'Read Non-Fiction', cue: 'Paper book before winding down', archetype: 'quantified', window: 'Evening', target: 25, step: 5, unit: 'pages', baseMomentum: 78.2, bestVelocity: 85.1, gracePerWeek: 1 },
+          { id: 'h7', name: 'Zero Screens in Bed', cue: 'Phone docks on kitchen counter at 10 PM', archetype: 'restraint', window: 'Evening', target: 1, unit: '', baseMomentum: 54.3, bestVelocity: 64.0, gracePerWeek: 2 }
+        ];
+        const logs = {};
+        for (let i = -89; i <= 0; i++) {
+          const date = addDays(TODAY_ISO, i);
+          logs[date] = {};
+          habits.forEach((h, hIdx) => {
+            const r = pseudoRand((i + 100) * 13 + hIdx * 7);
+            const hit = r < (h.baseMomentum / 105);
+            logs[date][h.id] = { value: hit ? h.target : 0, completed: hit, rest: false, friction: hit ? 'Flow' : null, note: i === -2 && hIdx === 0 ? 'Crisp air at 7:15 AM.' : '' };
+          });
+        }
+        return { theme: 'manor', selectedDate: TODAY_ISO, habits, logs };
+      }
+
+      let state = (() => {
+        const raw = safeGetStorage(STORAGE_KEY);
+        if (raw) { try { const p = JSON.parse(raw); if (p && p.habits && p.logs) return p; } catch (e) {} }
+        return createSeedData();
+      })();
+
+      let inspectedId = null;
+
+      function applyTheme() {
+        const root = document.documentElement;
+        if (state.theme === 'manor') {
+          root.classList.add('dark');
+          root.setAttribute('data-theme', 'manor');
+        } else if (state.theme === 'dark') {
+          root.classList.add('dark');
+          root.removeAttribute('data-theme');
+        } else {
+          root.classList.remove('dark');
+          root.removeAttribute('data-theme');
+        }
+      }
+
+      function get30DaySparkline(h) {
+        const pts = [];
+        let m = h.baseMomentum - 5;
+        for (let i = -29; i <= 0; i++) {
+          const d = addDays(TODAY_ISO, i);
+          const l = state.logs[d] && state.logs[d][h.id];
+          if (l && !l.rest) {
+            if (l.completed) m = Math.min(99, m + (100 - m) * 0.14);
+            else m = Math.max(15, m * 0.94);
+          }
+          pts.push(m);
+        }
+        return pts;
+      }
+
+      function sparkSvg(pts, w = 84, h = 24) {
+        const coords = pts.map((v, idx) => {
+          const x = (idx / Math.max(1, pts.length - 1)) * w;
+          const y = h - ((v - 15) / 85) * (h - 4) - 2;
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        });
+        return `<svg viewBox="0 0 ${w} ${h}" class="w-20 h-6 overflow-visible"><polyline fill="none" class="stroke-light-signal dark:stroke-dark-signal" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" points="${coords.join(' ')}" /></svg>`;
+      }
+
+      function render() {
+        applyTheme();
+        const app = document.getElementById('app');
+
+        let html = `
+          <header class="flex items-end justify-between gap-md">
+            <div class="flex flex-col gap-xs">
+              <span class="font-label text-label-sm uppercase tracking-wider text-light-ink-secondary dark:text-dark-ink-secondary">Habit Library</span>
+              <h1 class="font-display text-display-lg-mobile text-light-on-surface dark:text-dark-on-surface" data-design-text-token="display-lg-mobile">Rituals</h1>
+            </div>
+            <span class="font-mono text-mono-sm text-light-ink-secondary dark:text-dark-ink-secondary tabular-nums">${state.habits.length} active</span>
+          </header>
+
+          <section class="flex flex-col gap-md">
+            ${state.habits.map(h => {
+              const pts = get30DaySparkline(h);
+              const cur = pts[pts.length - 1] || h.baseMomentum;
+              return `
+                <article role="button" tabindex="0" data-id="${h.id}" class="habit-row p-xl rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline hover:border-light-ink-muted dark:hover:border-dark-ink-muted transition-colors cursor-pointer flex items-center justify-between gap-md">
+                  <div class="flex flex-col gap-xs min-w-0">
+                    <div class="flex items-center gap-sm">
+                      <span class="font-label text-label-sm uppercase tracking-wider text-light-ink-secondary dark:text-dark-ink-secondary">${h.archetype}</span>
+                      <span class="w-1 h-1 rounded-full bg-light-ink-muted dark:bg-dark-ink-muted"></span>
+                      <span class="font-label text-label-sm text-light-ink-secondary dark:text-dark-ink-secondary">${h.window}</span>
+                    </div>
+                    <h2 class="font-title text-title-sm truncate">${h.name}</h2>
+                    <span class="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary">Daily · ${h.gracePerWeek} grace/wk</span>
+                  </div>
+                  <div class="flex items-center gap-md flex-shrink-0">
+                    ${sparkSvg(pts)}
+                    <span class="font-mono text-mono-md text-light-primary dark:text-dark-signal tabular-nums w-12 text-right">${cur.toFixed(1)}</span>
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </section>
+        `;
+
+        // Deep Inspector Sheet
+        if (inspectedId) {
+          const h = state.habits.find(x => x.id === inspectedId);
+          if (h) {
+            const pts = get30DaySparkline(h);
+            const notes = [];
+            for (let i = 0; i >= -60; i--) {
+              const d = addDays(TODAY_ISO, i);
+              const l = state.logs[d] && state.logs[d][h.id];
+              if (l && l.note) notes.push({ date: d, text: l.note });
+            }
+
+            html += `
+              <div class="fixed inset-0 z-50 bg-light-on-surface/30 dark:bg-dark-surface/60 backdrop-blur-sm flex items-end justify-center">
+                <div class="w-full max-w-[540px] max-h-[85vh] overflow-y-auto p-2xl rounded-t-xl bg-light-surface-card dark:bg-dark-surface-card border-t border-x border-light-outline dark:border-dark-outline flex flex-col gap-lg">
+                  <div class="flex items-start justify-between gap-md">
+                    <div>
+                      <span class="font-label text-label-sm uppercase text-light-ink-secondary dark:text-dark-ink-secondary">${h.archetype} · ${h.window}</span>
+                      <h2 class="font-headline text-headline-md mt-xs">${h.name}</h2>
+                      <p class="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary mt-xs">${h.cue}</p>
+                    </div>
+                    <button type="button" id="close-inspector-btn" aria-label="Close inspector" class="w-9 h-9 rounded-full bg-light-surface-well dark:bg-dark-surface-well flex items-center justify-center">
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                    </button>
+                  </div>
+
+                  <div class="p-lg rounded-md bg-light-surface-well dark:bg-dark-surface-well flex items-center justify-between">
+                    <div>
+                      <span class="font-label text-label-sm uppercase text-light-ink-secondary dark:text-dark-ink-secondary">30-Day Momentum</span>
+                      <div class="font-mono text-mono-lg text-light-primary dark:text-dark-signal tabular-nums">${(pts[pts.length - 1] || h.baseMomentum).toFixed(1)}</div>
+                    </div>
+                    ${sparkSvg(pts, 140, 36)}
+                  </div>
+
+                  <div class="flex flex-col gap-sm">
+                    <span class="font-label text-label-sm uppercase text-light-ink-secondary dark:text-dark-ink-secondary">Recent Reflections</span>
+                    ${notes.length ? notes.slice(0, 3).map(n => `
+                      <div class="p-md rounded-md border border-light-outline dark:border-dark-outline flex flex-col gap-xs">
+                        <span class="font-mono text-mono-sm text-light-ink-muted dark:text-dark-ink-muted tabular-nums">${n.date}</span>
+                        <p class="font-body text-body-sm">${n.text}</p>
+                      </div>
+                    `).join('') : `<p class="font-body text-body-sm text-light-ink-muted dark:text-dark-ink-muted">No reflection notes recorded yet.</p>`}
+                  </div>
+
+                  <div class="flex items-center justify-between pt-md border-t border-light-outline dark:border-dark-outline">
+                    <select id="edit-window-select" class="px-md py-sm rounded-md bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline font-label text-label-md">
+                      ${['Morning', 'Midday', 'Evening', 'Anytime'].map(w => `<option value="${w}" ${h.window === w ? 'selected' : ''}>${w} Window</option>`).join('')}
+                    </select>
+                    <button type="button" id="delete-habit-btn" class="px-lg py-sm rounded-full border border-light-outline dark:border-dark-outline font-label text-label-md text-light-primary dark:text-dark-signal hover:bg-light-surface-well dark:hover:bg-dark-surface-well">Remove Ritual</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }
+        }
+
+        app.innerHTML = html;
+
+        document.querySelectorAll('.habit-row').forEach(row => {
+          row.addEventListener('click', () => {
+            inspectedId = row.getAttribute('data-id');
+            render();
+          });
+        });
+        document.getElementById('close-inspector-btn')?.addEventListener('click', () => {
+          inspectedId = null;
+          render();
+        });
+        document.getElementById('edit-window-select')?.addEventListener('change', (e) => {
+          const h = state.habits.find(x => x.id === inspectedId);
+          if (h) {
+            h.window = e.target.value;
+            safeSetStorage(STORAGE_KEY, JSON.stringify(state));
+            render();
+          }
+        });
+        document.getElementById('delete-habit-btn')?.addEventListener('click', () => {
+          state.habits = state.habits.filter(x => x.id !== inspectedId);
+          inspectedId = null;
+          safeSetStorage(STORAGE_KEY, JSON.stringify(state));
+          render();
+        });
+      }
+
+      render();
+    })();
+  </script>
+
+
+</body></html>

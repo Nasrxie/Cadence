@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ChevronLeft } from 'lucide-react';
 import { Archetype, CircadianWindow, Habit } from '../types/cadence';
 import { useCadence } from '../context/CadenceContext';
+import { ManorBackdrop } from './ManorBackdrop';
 
 interface ComposerModalProps {
   open: boolean;
@@ -25,7 +26,8 @@ export const ComposerModal: React.FC<ComposerModalProps> = ({
   editingHabit,
   onClose,
 }) => {
-  const { saveHabit } = useCadence();
+  const { state, saveHabit } = useCadence();
+  const isManor = state.theme === 'manor';
 
   const [name, setName] = useState('Evening Breathwork');
   const [cue, setCue] = useState('4-7-8 cadence before sleep');
@@ -106,13 +108,14 @@ export const ComposerModal: React.FC<ComposerModalProps> = ({
           exit={{ opacity: 0 }}
           className="fixed inset-0 z-50 bg-light-surface dark:bg-dark-surface overflow-y-auto"
         >
+          {isManor && <ManorBackdrop opacityClass="opacity-[0.22]" />}
           <motion.form
             onSubmit={handleSave}
             initial={{ y: 24, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 24, opacity: 0 }}
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className="min-h-screen max-w-[540px] mx-auto px-xl pt-xl pb-3xl flex flex-col gap-xl"
+            className="relative z-10 min-h-screen max-w-[540px] mx-auto px-xl pt-xl pb-3xl flex flex-col gap-xl"
           >
             {/* Header */}
             <header className="flex items-center justify-between">

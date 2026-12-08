@@ -8,9 +8,47 @@ export type FrictionLevel = 'Flow' | 'Steady' | 'Heavy';
 
 export type SlipTrigger = 'Stress' | 'Social' | 'Fatigue' | 'Autopilot';
 
-export type ThemeMode = 'alabaster' | 'linen' | 'parchment' | 'obsidian' | 'slate';
+export type ThemeMode = 'alabaster' | 'linen' | 'parchment' | 'obsidian' | 'slate' | 'manor';
 
-export type AppView = 'today' | 'dynamics' | 'rituals' | 'journal';
+export type AppView = 'today' | 'dynamics' | 'rituals' | 'journal' | 'peers';
+
+export type PeerLinkStatus = 'pending' | 'accepted';
+
+export type PeerNudgeKind = 'ping' | 'celebrate' | 'checkin';
+
+export interface PeerPresenceDay {
+  dateISO: string;
+  compositeScore: number;
+  compositeDelta: number;
+  isRestDay: boolean;
+  settledCount: number;
+  totalCount: number;
+  updatedAt: string;
+}
+
+export interface PeerMember {
+  linkId: string;
+  userId: string;
+  displayName: string;
+  inviteCode: string;
+  avatarHue: string;
+  status: PeerLinkStatus;
+  direction: 'incoming' | 'outgoing';
+  createdAt: string;
+  todayPresence: PeerPresenceDay | null;
+  recentPresence: PeerPresenceDay[];
+}
+
+export interface PeerNudge {
+  id: string;
+  senderId: string;
+  recipientId: string;
+  senderName: string;
+  kind: PeerNudgeKind;
+  note: string;
+  readAt: string | null;
+  createdAt: string;
+}
 
 export type JournalMood = 'Grounded' | 'Clear' | 'Quiet' | 'Restless' | 'Tired';
 
@@ -59,6 +97,7 @@ export type LogsByDate = Record<string, Record<string, DayLog>>;
 
 export interface CadenceState {
   theme: ThemeMode;
+  manorVocab?: boolean;
   selectedDate: string;
   phaseFilter: PhaseFilter;
   hideSettled: boolean;

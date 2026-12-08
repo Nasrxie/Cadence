@@ -14,6 +14,7 @@
     "@capacitor/android": "^9.1.0",
     "@capacitor/core": "^9.1.0",
     "@capacitor/status-bar": "^9.0.2",
+    "@supabase/supabase-js": "^2.120.0",
     "lucide-react": "^0.468.0",
     "motion": "^11.15.0",
     "react": "^18.3.1",

@@ -2,14 +2,22 @@ import React, { useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { AppView, Habit } from './types/cadence';
 import { CadenceProvider, useCadence } from './context/CadenceContext';
+import { AuthProvider } from './context/AuthContext';
+import { PeerProvider } from './context/PeerContext';
 import { TodayView } from './components/TodayView';
+import { getThemeMeta } from './engine/themes';
 import { DynamicsView } from './components/DynamicsView';
 import { RitualsView } from './components/RitualsView';
 import { JournalView } from './components/JournalView';
+import { PeersView } from './components/PeersView';
 import { FloatingDock } from './components/FloatingDock';
 import { ComposerModal } from './components/ComposerModal';
+import { ManorBackdrop } from './components/ManorBackdrop';
 
-const BootSplash: React.FC = () => (
+const BootSplash: React.FC<{ signalHex: string; calmHex: string }> = ({
+  signalHex,
+  calmHex,
+}) => (
   <motion.div
     key="cadence-boot-splash"
     role="status"
@@ -30,7 +38,7 @@ const BootSplash: React.FC = () => (
       />
       <motion.path
         d="M 54 28 A 26 26 0 1 1 28.9 60.7"
-        stroke="#C85A32"
+        stroke={signalHex}
         strokeWidth="5.6"
         strokeLinecap="round"
         strokeDasharray="116"
@@ -42,7 +50,7 @@ const BootSplash: React.FC = () => (
         cx="54"
         cy="54"
         r="6"
-        fill="#4A6B5D"
+        fill={calmHex}
         initial={{ scale: 0.8, opacity: 0.8 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
@@ -90,13 +98,22 @@ const CadenceShell: React.FC = () => {
     setActiveView('today');
   };
 
+  const isManor = state.theme === 'manor';
+  const themeMeta = getThemeMeta(state.theme);
+
   return (
     <div
-      className={`min-h-screen bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface transition-colors duration-200 ${
+      className={`min-h-screen bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface transition-colors duration-200 relative ${
         state.wireframeMode ? 'wireframe-mode' : ''
       }`}
     >
-      <AnimatePresence>{showSplash && <BootSplash />}</AnimatePresence>
+      {isManor && <ManorBackdrop />}
+
+      <AnimatePresence>
+        {showSplash && (
+          <BootSplash signalHex={themeMeta.signalHex} calmHex={themeMeta.calmHex} />
+        )}
+      </AnimatePresence>
 
       {!showSplash && (
         <>
@@ -112,6 +129,7 @@ const CadenceShell: React.FC = () => {
           )}
 
           <motion.main
+            className="relative z-10"
             initial={{ opacity: 0, y: 18, scale: 0.99 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
@@ -164,6 +182,17 @@ const CadenceShell: React.FC = () => {
                   <JournalView />
                 </motion.div>
               )}
+              {activeView === 'peers' && (
+                <motion.div
+                  key="peers"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <PeersView />
+                </motion.div>
+              )}
             </AnimatePresence>
           </motion.main>
 
@@ -196,9 +225,13 @@ const CadenceShell: React.FC = () => {
 export function App() {
   return (
     <MotionConfig reducedMotion="user">
-      <CadenceProvider>
-        <CadenceShell />
-      </CadenceProvider>
+      <AuthProvider>
+        <CadenceProvider>
+          <PeerProvider>
+            <CadenceShell />
+          </PeerProvider>
+        </CadenceProvider>
+      </AuthProvider>
     </MotionConfig>
   );
 }

@@ -1,0 +1,561 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cadence — Dynamics</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-terracotta': '#C85A32',
+        'deep-sage': '#4A6B5D',
+        'subtle-amber': '#C48A3B',
+        'primary-10': '#390C00',
+        'primary-40': '#A23E18',
+        'primary-90': '#FFDBCF',
+        'primary-95': '#FFEDE8',
+        'secondary-20': '#15362A',
+        'secondary-40': '#446557',
+        'secondary-90': '#C6EBD9',
+        'secondary-95': '#D4F9E7',
+        'tertiary-40': '#845402',
+        'tertiary-90': '#FFDDB7',
+        'tertiary-95': '#FFEEDE',
+        'neutral-10': '#1D1C16',
+        'neutral-90': '#E7E2D9',
+        'neutral-95': '#F5F0E7',
+        'light-surface': '#F7F6F2',
+        'light-on-surface': '#171614',
+        'light-surface-card': '#FFFFFF',
+        'light-on-surface-card': '#171614',
+        'light-surface-well': '#EFECE6',
+        'light-on-surface-well': '#171614',
+        'light-primary': '#A23E18',
+        'light-on-primary': '#FFFFFF',
+        'light-secondary': '#4A6B5D',
+        'light-on-secondary': '#FFFFFF',
+        'light-signal': '#C85A32',
+        'light-calm': '#4A6B5D',
+        'light-caution': '#C48A3B',
+        'light-ink-secondary': '#6F6C65',
+        'light-ink-muted': '#A6A29A',
+        'light-outline': '#E3E0D8',
+        'dark-surface': '#0D0D0C',
+        'dark-on-surface': '#F3F1EB',
+        'dark-surface-card': '#161614',
+        'dark-on-surface-card': '#F3F1EB',
+        'dark-surface-well': '#1F1F1C',
+        'dark-on-surface-well': '#F3F1EB',
+        'dark-primary': '#DF6E45',
+        'dark-on-primary': '#1D1C16',
+        'dark-secondary': '#6B9483',
+        'dark-on-secondary': '#0D0D0C',
+        'dark-signal': '#DF6E45',
+        'dark-calm': '#6B9483',
+        'dark-caution': '#D69D4E',
+        'dark-ink-secondary': '#8F8C84',
+        'dark-ink-muted': '#55534E',
+        'dark-outline': '#262522',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        'section': '40px',
+      },
+      fontFamily: {
+        'display': ['"Cormorant Garamond"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '400' }],
+        'display-manor': ['40px', { lineHeight: '44px', letterSpacing: '-0.8px', fontWeight: '500' }],
+        'display-manor-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.64px', fontWeight: '500' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.36px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.27px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '20px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.6px', fontWeight: '600' }],
+        'mono-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.4px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'tactile-snap': '180ms',
+        'card-expand': '280ms',
+        'sheet-enter': '350ms',
+      },
+      transitionDelay: {
+        'tactile-snap': '0ms',
+        'card-expand': '0ms',
+        'sheet-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'tactile-snap': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'card-expand': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'sheet-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&amp;family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&amp;family=Instrument+Serif:ital@0;1&amp;family=JetBrains+Mono:wght@400;500&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    [data-theme="manor"] body { background-color: #09080A !important; color: #EDE6DC !important; }
+    [data-theme="manor"] .font-display { font-family: "Cinzel", serif !important; letter-spacing: 0.02em !important; font-weight: 500 !important; }
+    [data-theme="manor"] .font-title { font-family: "Cormorant Garamond", serif !important; font-size: 17px !important; }
+    [data-theme="manor"] .bg-dark-surface-card { background-color: rgba(18, 16, 19, 0.88) !important; backdrop-filter: blur(6px); border-color: rgba(214, 198, 178, 0.09) !important; }
+    [data-theme="manor"] .bg-dark-surface-well { background-color: rgba(26, 22, 28, 0.90) !important; border-color: rgba(214, 198, 178, 0.09) !important; }
+    [data-theme="manor"] .text-dark-on-surface,
+    [data-theme="manor"] .text-dark-on-surface-well { color: #EDE6DC !important; }
+    [data-theme="manor"] .text-dark-ink-secondary,
+    [data-theme="manor"] .dark\:text-dark-ink-secondary { color: #B4ACB0 !important; }
+    [data-theme="manor"] .text-dark-ink-muted { color: #544D52 !important; }
+    [data-theme="manor"] .border-dark-outline { border-color: rgba(214, 198, 178, 0.09) !important; }
+    [data-theme="manor"] .text-dark-signal,
+    [data-theme="manor"] .dark\:text-dark-signal { color: #EB4D65 !important; }
+    [data-theme="manor"] .bg-dark-signal,
+    [data-theme="manor"] .dark\:bg-dark-signal { background-color: #C4233C !important; }
+    [data-theme="manor"] .dark\:bg-dark-signal\/40 { background-color: rgba(196, 35, 60, 0.42) !important; }
+    [data-theme="manor"] .stroke-dark-signal,
+    [data-theme="manor"] .dark\:stroke-dark-signal { stroke: url(#manorVelStroke) !important; }
+    [data-theme="manor"] .fill-dark-signal,
+    [data-theme="manor"] .dark\:fill-dark-signal { fill: #C4233C !important; }
+    [data-theme="manor"] .bg-dark-primary,
+    [data-theme="manor"] .dark\:bg-dark-primary,
+    [data-theme="manor"] nav a[aria-label="Create new ritual"] { background-color: #C4233C !important; color: #EDE6DC !important; }
+    [data-theme="manor"] .text-dark-calm,
+    [data-theme="manor"] .dark\:text-dark-calm { color: #D2B276 !important; }
+    [data-theme="manor"] .bg-dark-calm,
+    [data-theme="manor"] .dark\:bg-dark-calm { background-color: #B89658 !important; }
+    [data-theme="manor"] .border-dark-calm,
+    [data-theme="manor"] .dark\:border-dark-calm { border-color: #B89658 !important; }
+    [data-theme="manor"] .text-dark-caution,
+    [data-theme="manor"] .dark\:text-dark-caution { color: #D48493 !important; }
+    [data-theme="manor"] .bg-dark-caution,
+    [data-theme="manor"] .dark\:bg-dark-caution { background-color: #7A1C2E !important; }
+    [data-theme="manor"] .manor-dock {
+      background-color: rgba(18, 16, 19, 0.80) !important;
+      backdrop-filter: blur(20px) !important;
+      border-color: rgba(214, 198, 178, 0.1) !important;
+      border-top-color: rgba(184, 150, 88, 0.38) !important;
+    }
+    #manor-grain, #manor-bg-art { display: none; }
+    [data-theme="manor"] #manor-grain,
+    [data-theme="manor"] #manor-bg-art { display: block; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body transition-colors duration-200">
+  <img id="manor-bg-art" src="https://lh3.googleusercontent.com/aida/ALJJyrDa1maIDx4MdM5RcoE4gXa6Oy3SdU4fzcXMNiobzsFLfaqQNA3OMK90r_DZk-i182Vi83bkwa2WnV4PUMLQ7rAA2ucFYTclsFkhnn7MhcK8a9Q-TlgC7VZFxl2-pCweGefhzn2k5TuBUOHsvZ4rtZCDcO9CWHmx64FyRvigYBOvYL_otD5gxMhJjpOL8g4-wKM5AoyMIDbSuinJ7V_-bfS-_VfGYlWxvjHlTI_hb838qvI6w4heso2OqRE" alt class="fixed inset-0 w-full h-full object-cover pointer-events-none z-0 opacity-[0.14]" aria-hidden="true">
+  <svg id="manor-grain" class="fixed inset-0 w-full h-full pointer-events-none z-50 opacity-[0.025]" aria-hidden="true">
+    <filter id="manorNoise"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch"></feTurbulence></filter>
+    <rect width="100%" height="100%" filter="url(#manorNoise)"></rect>
+  </svg>
+  <div id="app" class="relative z-10 min-h-[884px] max-w-[1040px] mx-auto px-xl pt-xl pb-[120px] flex flex-col gap-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Rendered dynamically -->
+  </div>
+
+  <!-- Floating Bottom Dock -->
+  <nav aria-label="Primary navigation" class="fixed bottom-xl left-1/2 -translate-x-1/2 z-40 flex items-center gap-sm">
+    <div class="manor-dock inline-flex items-center p-xs rounded-full bg-light-surface-card/90 dark:bg-dark-surface-card/90 backdrop-blur-md border border-light-outline dark:border-dark-outline shadow-sm gap-xs">
+      <a href="../today/Today.html" class="inline-flex items-center gap-xs px-md py-sm rounded-full text-light-ink-secondary dark:text-dark-ink-secondary hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-md transition-colors duration-tactile-snap">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+        <span data-design-text-token="label-md">Today</span>
+      </a>
+      <a href="../dynamics/Dynamics.html" aria-current="page" class="inline-flex items-center gap-xs px-lg py-sm rounded-full bg-light-surface-well dark:bg-dark-surface-well text-light-on-surface dark:text-dark-on-surface font-label text-label-md transition-colors duration-tactile-snap">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+        <span data-design-text-token="label-md">Dynamics</span>
+      </a>
+      <a href="../rituals/Rituals.html" class="inline-flex items-center gap-xs px-md py-sm rounded-full text-light-ink-secondary dark:text-dark-ink-secondary hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-md transition-colors duration-tactile-snap">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="14" rx="1"></rect><rect width="7" height="7" x="3" y="14" rx="1"></rect></svg>
+        <span data-design-text-token="label-md">Rituals</span>
+      </a>
+    </div>
+    <a href="../composer/HabitComposer.html" aria-label="Create new ritual" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-sm transition-transform duration-tactile-snap active:scale-95 hover:opacity-90">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+    </a>
+  </nav>
+
+  <script>
+    (function() {
+      const STORAGE_KEY = 'cadence_v2_manor_state';
+      const TODAY_ISO = '2026-12-07';
+
+      function safeGetStorage(key) {
+        try { return window.localStorage ? window.localStorage.getItem(key) : null; } catch (e) { return null; }
+      }
+      function safeSetStorage(key, val) {
+        try { if (window.localStorage) window.localStorage.setItem(key, val); } catch (e) {}
+      }
+      function addDays(iso, delta) {
+        const d = new Date(iso + 'T12:00:00Z');
+        d.setUTCDate(d.getUTCDate() + delta);
+        return d.toISOString().slice(0, 10);
+      }
+      function pseudoRand(seed) {
+        let x = Math.sin(seed * 9301 + 49297) * 233280;
+        return x - Math.floor(x);
+      }
+
+      function createSeedData() {
+        const habits = [
+          { id: 'h1', name: 'Morning Sunlight Walk', cue: '10 mins outside before checking messages', archetype: 'ritual', window: 'Morning', target: 1, unit: '', baseMomentum: 91.4, bestVelocity: 94.8, gracePerWeek: 1 },
+          { id: 'h2', name: 'Deep Work Session', cue: 'Single-tasking block with phone in another room', archetype: 'timed', window: 'Morning', target: 90, unit: 'm', baseMomentum: 84.6, bestVelocity: 89.2, gracePerWeek: 1 },
+          { id: 'h3', name: 'Hydration', cue: 'Mineral water across the day', archetype: 'quantified', window: 'Anytime', target: 2.5, step: 0.25, unit: 'L', baseMomentum: 82.4, bestVelocity: 88.0, gracePerWeek: 1 },
+          { id: 'h4', name: 'Mobility & Decompression', cue: 'Thoracic spine & hip opener between blocks', archetype: 'timed', window: 'Midday', target: 15, unit: 'm', baseMomentum: 66.5, bestVelocity: 74.0, gracePerWeek: 2 },
+          { id: 'h5', name: 'No Caffeine After 2 PM', cue: 'Protect deep sleep architecture', archetype: 'restraint', window: 'Midday', target: 1, unit: '', baseMomentum: 88.0, bestVelocity: 92.5, gracePerWeek: 1 },
+          { id: 'h6', name: 'Read Non-Fiction', cue: 'Paper book before winding down', archetype: 'quantified', window: 'Evening', target: 25, step: 5, unit: 'pages', baseMomentum: 78.2, bestVelocity: 85.1, gracePerWeek: 1 },
+          { id: 'h7', name: 'Zero Screens in Bed', cue: 'Phone docks on kitchen counter at 10 PM', archetype: 'restraint', window: 'Evening', target: 1, unit: '', baseMomentum: 54.3, bestVelocity: 64.0, gracePerWeek: 2 }
+        ];
+        const logs = {};
+        for (let i = -89; i <= 0; i++) {
+          const date = addDays(TODAY_ISO, i);
+          const isRestPause = (i >= -23 && i <= -21);
+          logs[date] = {};
+          habits.forEach((h, hIdx) => {
+            const r = pseudoRand((i + 100) * 13 + hIdx * 7);
+            if (isRestPause) {
+              logs[date][h.id] = { value: 0, completed: false, rest: true, friction: null, note: '' };
+              return;
+            }
+            const threshold = h.baseMomentum / 105;
+            const hit = r < threshold;
+            const frictions = ['Flow', 'Steady', 'Heavy'];
+            const friction = hit ? frictions[Math.floor(pseudoRand(i * 31 + hIdx) * (h.id === 'h7' ? 3 : 2.2))] : null;
+            let val = hit ? h.target : 0;
+            if (h.archetype === 'quantified' && hit && r < 0.25) val = h.target + (h.step || 1);
+            logs[date][h.id] = { value: val, completed: hit, intact: h.archetype === 'restraint' ? hit : undefined, rest: false, friction, note: '' };
+          });
+        }
+        return { theme: 'manor', selectedDate: TODAY_ISO, habits, logs };
+      }
+
+      let state = (() => {
+        const raw = safeGetStorage(STORAGE_KEY);
+        if (raw) { try { const p = JSON.parse(raw); if (p && p.habits && p.logs) return p; } catch (e) {} }
+        return createSeedData();
+      })();
+
+      let timeframe = '30D';
+      let scrubIndex = null;
+      let matrixSelectedDate = null;
+
+      function applyTheme() {
+        const root = document.documentElement;
+        if (state.theme === 'manor') {
+          root.classList.add('dark');
+          root.setAttribute('data-theme', 'manor');
+        } else if (state.theme === 'dark') {
+          root.classList.add('dark');
+          root.removeAttribute('data-theme');
+        } else {
+          root.classList.remove('dark');
+          root.removeAttribute('data-theme');
+        }
+      }
+
+      function getSeries(daysCount) {
+        const pts = [];
+        let running = 72.0;
+        for (let i = -(daysCount - 1); i <= 0; i++) {
+          const d = addDays(TODAY_ISO, i);
+          const dayLogs = state.logs[d] || {};
+          let completed = 0;
+          let restCount = 0;
+          let overflow = false;
+          const frictions = { Flow: 0, Steady: 0, Heavy: 0 };
+          state.habits.forEach(h => {
+            const l = dayLogs[h.id];
+            if (!l) return;
+            if (l.rest) restCount++;
+            else if (l.completed || (h.archetype === 'restraint' && l.intact)) completed++;
+            if (h.archetype === 'quantified' && l.value > h.target) overflow = true;
+            if (l.friction && frictions[l.friction] !== undefined) frictions[l.friction]++;
+          });
+          const total = Math.max(1, state.habits.length);
+          const allRest = restCount === total;
+          const ratio = completed / total;
+          if (!allRest) {
+            if (ratio >= 0.65) running = Math.min(96, running + (100 - running) * 0.11);
+            else running = Math.max(40, running * 0.96);
+          }
+          let avgFriction = 'Steady';
+          if (frictions.Flow >= frictions.Steady && frictions.Flow >= frictions.Heavy && frictions.Flow > 0) avgFriction = 'Flow';
+          else if (frictions.Heavy > frictions.Flow && frictions.Heavy > frictions.Steady) avgFriction = 'Heavy';
+
+          pts.push({
+            date: d,
+            momentum: Number(running.toFixed(1)),
+            completed,
+            total,
+            ratio,
+            allRest,
+            overflow,
+            avgFriction
+          });
+        }
+        return pts;
+      }
+
+      function buildSmoothPath(coords) {
+        if (coords.length < 2) return '';
+        let d = `M ${coords[0].x} ${coords[0].y}`;
+        for (let i = 0; i < coords.length - 1; i++) {
+          const p0 = coords[i];
+          const p1 = coords[i + 1];
+          const cx = (p0.x + p1.x) / 2;
+          d += ` C ${cx} ${p0.y}, ${cx} ${p1.y}, ${p1.x} ${p1.y}`;
+        }
+        return d;
+      }
+
+      function render() {
+        applyTheme();
+        const app = document.getElementById('app');
+        const daysMap = { '14D': 14, '30D': 30, '90D': 90, 'All': 90 };
+        const series = getSeries(daysMap[timeframe]);
+        const latest = series[series.length - 1] || { momentum: 84.2, completed: 5, total: 7, avgFriction: 'Flow', date: TODAY_ISO };
+        const activePt = scrubIndex !== null && series[scrubIndex] ? series[scrubIndex] : latest;
+
+        const W = 340;
+        const H = 150;
+        const padX = 8;
+        const padY = 14;
+        const coords = series.map((pt, idx) => ({
+          x: padX + (idx / Math.max(1, series.length - 1)) * (W - padX * 2),
+          y: padY + (1 - (pt.momentum - 35) / 65) * (H - padY * 2)
+        }));
+        const linePath = buildSmoothPath(coords);
+        const areaPath = linePath ? `${linePath} L ${coords[coords.length - 1].x} ${H} L ${coords[0].x} ${H} Z` : '';
+        const activeCoord = scrubIndex !== null && coords[scrubIndex] ? coords[scrubIndex] : coords[coords.length - 1];
+
+        // Circadian & Friction stats
+        const windowStats = ['Morning', 'Midday', 'Evening', 'Anytime'].map(win => {
+          const wh = state.habits.filter(h => h.window === win);
+          let hits = 0, total = 0;
+          series.forEach(s => {
+            const dl = state.logs[s.date] || {};
+            wh.forEach(h => {
+              total++;
+              const l = dl[h.id];
+              if (l && (l.completed || l.rest)) hits++;
+            });
+          });
+          return { win, pct: total ? Math.round((hits / total) * 100) : 0 };
+        });
+
+        let flowCount = 0, steadyCount = 0, heavyCount = 0;
+        series.forEach(s => {
+          const dl = state.logs[s.date] || {};
+          Object.values(dl).forEach(l => {
+            if (l.friction === 'Flow') flowCount++;
+            else if (l.friction === 'Steady') steadyCount++;
+            else if (l.friction === 'Heavy') heavyCount++;
+          });
+        });
+        const fTotal = Math.max(1, flowCount + steadyCount + heavyCount);
+
+        let html = `
+          <header class="flex items-end justify-between gap-md">
+            <div class="flex flex-col gap-xs">
+              <span class="font-label text-label-sm uppercase tracking-wider text-light-ink-secondary dark:text-dark-ink-secondary">Telemetry Studio</span>
+              <h1 class="font-display text-display-lg-mobile text-light-on-surface dark:text-dark-on-surface" data-design-text-token="display-lg-mobile">Dynamics</h1>
+            </div>
+            <button type="button" id="theme-toggle-btn" class="px-md py-xs rounded-full bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline font-label text-label-sm text-light-on-surface-well dark:text-dark-on-surface-well">
+              ${state.theme === 'light' ? 'Alabaster' : 'Obsidian'}
+            </button>
+          </header>
+
+          <!-- Timeframe Selector -->
+          <div role="tablist" aria-label="Timeframe" class="inline-flex self-start items-center p-xs rounded-full bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline gap-xs">
+            ${['14D', '30D', '90D', 'All'].map(tf => `
+              <button type="button" data-tf="${tf}" class="tf-btn px-md py-xs rounded-full font-mono text-mono-sm transition-colors ${timeframe === tf ? 'bg-light-surface-card dark:bg-dark-surface-card text-light-on-surface dark:text-dark-on-surface' : 'text-light-on-surface-well dark:text-dark-on-surface-well opacity-75'}">${tf}</button>
+            `).join('')}
+          </div>
+
+          <!-- Hero Chart: Momentum Velocity Curve -->
+          <section class="p-xl rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex flex-col gap-md">
+            <div class="flex items-start justify-between gap-md">
+              <div>
+                <span class="font-label text-label-sm uppercase tracking-wider text-light-ink-secondary dark:text-dark-ink-secondary">Momentum Velocity</span>
+                <div class="flex items-baseline gap-sm mt-xs">
+                  <span class="font-mono text-mono-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">${activePt.momentum.toFixed(1)}</span>
+                  <span class="font-mono text-mono-sm text-light-ink-secondary dark:text-dark-ink-secondary tabular-nums">${activePt.date}</span>
+                </div>
+              </div>
+              <div class="flex flex-col items-end gap-xs">
+                <span class="font-mono text-mono-sm text-light-primary dark:text-dark-signal tabular-nums">${activePt.completed}/${activePt.total} rituals</span>
+                <span class="font-label text-label-sm ${activePt.allRest ? 'text-light-calm dark:text-dark-calm' : 'text-light-ink-secondary dark:text-dark-ink-secondary'}">
+                  ${activePt.allRest ? 'Rest Day Shield' : `${activePt.avgFriction} Friction`}
+                </span>
+              </div>
+            </div>
+
+            <div class="relative w-full">
+              <svg id="velocity-svg" viewBox="0 0 ${W} ${H}" class="w-full h-40 overflow-visible cursor-crosshair select-none">
+                <defs>
+                  <linearGradient id="velGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#C85A32" stop-opacity="0.22"/>
+                    <stop offset="100%" stop-color="#C85A32" stop-opacity="0.0"/>
+                  </linearGradient>
+                </defs>
+                <!-- Subtle daily completion bars -->
+                ${series.map((pt, idx) => {
+                  const bx = coords[idx].x - 1.5;
+                  const bh = Math.max(2, pt.ratio * 28);
+                  return `<rect x="${bx}" y="${H - bh}" width="3" height="${bh}" rx="1.5" class="${pt.allRest ? 'fill-light-calm/40 dark:fill-dark-calm/40' : 'fill-light-ink-muted/25 dark:fill-dark-ink-muted/30'}" />`;
+                }).join('')}
+                <path d="${areaPath}" fill="url(#velGrad)" />
+                <path d="${linePath}" fill="none" class="stroke-light-signal dark:stroke-dark-signal" stroke-width="2" stroke-linecap="round" />
+                ${activeCoord ? `
+                  <line x1="${activeCoord.x}" y1="0" x2="${activeCoord.x}" y2="${H}" class="stroke-light-ink-muted dark:stroke-dark-ink-muted" stroke-width="1" stroke-dasharray="3 3" />
+                  <circle cx="${activeCoord.x}" cy="${activeCoord.y}" r="4.5" class="fill-light-signal dark:fill-dark-signal stroke-light-surface-card dark:stroke-dark-surface-card" stroke-width="2" />
+                ` : ''}
+              </svg>
+              <p class="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary mt-xs">Drag or hover across curve to inspect daily telemetry.</p>
+            </div>
+          </section>
+
+          <!-- Organic Consistency Matrix (12-Week) -->
+          <section class="p-xl rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex flex-col gap-md">
+            <div class="flex items-center justify-between">
+              <h2 class="font-title text-title-sm">12-Week Consistency Matrix</h2>
+              ${matrixSelectedDate ? `<span class="font-mono text-mono-sm text-light-primary dark:text-dark-signal tabular-nums">${matrixSelectedDate}</span>` : `<span class="font-label text-label-sm text-light-ink-secondary dark:text-dark-ink-secondary">Tap tile to inspect</span>`}
+            </div>
+            <div class="grid grid-cols-12 gap-sm">
+              ${getSeries(84).map(pt => {
+                let tileCls = 'w-3 h-3 rounded-full bg-light-ink-muted/25 dark:bg-dark-ink-muted/30';
+                if (pt.allRest) tileCls = 'w-3.5 h-3.5 rounded-full border-2 border-light-calm dark:border-dark-calm bg-transparent';
+                else if (pt.overflow) tileCls = 'w-3.5 h-3.5 rounded-full bg-light-signal dark:bg-dark-signal ring-2 ring-light-signal/30 dark:ring-dark-signal/30 ring-offset-1 ring-offset-light-surface-card dark:ring-offset-dark-surface-card';
+                else if (pt.ratio >= 0.85) tileCls = 'w-3.5 h-3.5 rounded-full bg-light-signal dark:bg-dark-signal';
+                else if (pt.ratio > 0) tileCls = 'w-3.5 h-3.5 rounded-full bg-light-signal/40 dark:bg-dark-signal/40';
+                return `<button type="button" data-mdate="${pt.date}" title="${pt.date}: ${pt.completed}/${pt.total}" class="matrix-tile flex items-center justify-center h-5"><span class="${tileCls}"></span></button>`;
+              }).join('')}
+            </div>
+            <div class="flex items-center justify-between pt-xs border-t border-light-outline dark:border-dark-outline font-label text-label-sm text-light-ink-secondary dark:text-dark-ink-secondary">
+              <span class="inline-flex items-center gap-xs"><span class="w-2.5 h-2.5 rounded-full bg-light-signal dark:bg-dark-signal"></span> Target</span>
+              <span class="inline-flex items-center gap-xs"><span class="w-2.5 h-2.5 rounded-full bg-light-signal dark:bg-dark-signal ring-2 ring-light-signal/30"></span> Overflow</span>
+              <span class="inline-flex items-center gap-xs"><span class="w-2.5 h-2.5 rounded-full border-2 border-light-calm dark:border-dark-calm"></span> Rest Day</span>
+            </div>
+          </section>
+
+          <!-- Rhythm & Friction Breakdown (2-Col Pair) -->
+          <section class="grid grid-cols-1 md:grid-cols-2 gap-md">
+            <article class="p-xl rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex flex-col gap-md">
+              <h2 class="font-title text-title-sm">Circadian Window Performance</h2>
+              <div class="flex flex-col gap-md">
+                ${windowStats.map(w => `
+                  <div class="flex flex-col gap-xs">
+                    <div class="flex items-center justify-between text-body-sm">
+                      <span>${w.win}</span>
+                      <span class="font-mono text-mono-sm tabular-nums text-light-ink-secondary dark:text-dark-ink-secondary">${w.pct}%</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-light-surface-well dark:bg-dark-surface-well overflow-hidden">
+                      <div class="h-full rounded-full bg-light-signal dark:bg-dark-signal" style="width:${w.pct}%"></div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </article>
+
+            <article class="p-xl rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex flex-col gap-md">
+              <h2 class="font-title text-title-sm">Effort-to-Consistency</h2>
+              <p class="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary">Perceived friction distribution across logged rituals.</p>
+              <div class="flex h-3 rounded-full overflow-hidden bg-light-surface-well dark:bg-dark-surface-well">
+                <div class="bg-light-calm dark:bg-dark-calm" style="width:${Math.round((flowCount / fTotal) * 100)}%"></div>
+                <div class="bg-light-signal dark:bg-dark-signal" style="width:${Math.round((steadyCount / fTotal) * 100)}%"></div>
+                <div class="bg-light-caution dark:bg-dark-caution" style="width:${Math.round((heavyCount / fTotal) * 100)}%"></div>
+              </div>
+              <div class="flex items-center justify-between font-mono text-mono-sm tabular-nums">
+                <span class="text-light-calm dark:text-dark-calm">Flow ${Math.round((flowCount / fTotal) * 100)}%</span>
+                <span class="text-light-primary dark:text-dark-signal">Steady ${Math.round((steadyCount / fTotal) * 100)}%</span>
+                <span class="text-tertiary-40 dark:text-dark-caution">Heavy ${Math.round((heavyCount / fTotal) * 100)}%</span>
+              </div>
+            </article>
+          </section>
+
+          <!-- Behavioral Correlation Cards -->
+          <section class="flex flex-col gap-md">
+            <h2 class="font-label text-label-sm uppercase tracking-wider text-light-ink-secondary dark:text-dark-ink-secondary">Behavioral Correlations</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+              <article class="p-xl rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex flex-col gap-xs">
+                <span class="font-label text-label-sm uppercase text-light-primary dark:text-dark-signal">Anchor Effect</span>
+                <p class="font-body text-body-md">On days you complete <strong>Morning Sunlight Walk</strong>, Deep Work Session duration averages <span class="font-mono tabular-nums">+24m</span> higher.</p>
+              </article>
+              <article class="p-xl rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex flex-col gap-xs">
+                <span class="font-label text-label-sm uppercase text-light-calm dark:text-dark-calm">Recovery Resilience</span>
+                <p class="font-body text-body-md">After your 3-day <strong>Rest Pause</strong> three weeks ago, composite momentum rebounded within <span class="font-mono tabular-nums">4</span> days.</p>
+              </article>
+            </div>
+          </section>
+        `;
+
+        app.innerHTML = html;
+
+        document.getElementById('theme-toggle-btn')?.addEventListener('click', () => {
+          const order = ['light', 'dark', 'manor'];
+          const next = order[(order.indexOf(state.theme) + 1) % order.length];
+          state.theme = next;
+          safeSetStorage(STORAGE_KEY, JSON.stringify(state));
+          render();
+        });
+        document.querySelectorAll('.tf-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            timeframe = btn.getAttribute('data-tf');
+            scrubIndex = null;
+            render();
+          });
+        });
+
+        const svg = document.getElementById('velocity-svg');
+        if (svg) {
+          const handleScrub = (e) => {
+            const rect = svg.getBoundingClientRect();
+            const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+            scrubIndex = Math.round(ratio * (series.length - 1));
+            render();
+          };
+          svg.addEventListener('pointermove', handleScrub);
+          svg.addEventListener('pointerdown', handleScrub);
+          svg.addEventListener('pointerleave', () => { scrubIndex = null; render(); });
+        }
+
+        document.querySelectorAll('.matrix-tile').forEach(btn => {
+          btn.addEventListener('click', () => {
+            matrixSelectedDate = btn.getAttribute('data-mdate');
+            render();
+          });
+        });
+      }
+
+      render();
+    })();
+  </script>
+
+
+</body></html>

@@ -39,6 +39,7 @@ export const DynamicsView: React.FC<DynamicsViewProps> = ({ onJumpToDate }) => {
   const [showThemePicker, setShowThemePicker] = useState(false);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const themeMeta = getThemeMeta(state.theme);
+  const isManor = state.theme === 'manor';
 
   const activeHabits = useMemo(
     () => state.habits.filter((h) => !h.archived),
@@ -206,7 +207,9 @@ export const DynamicsView: React.FC<DynamicsViewProps> = ({ onJumpToDate }) => {
               }}
               className={`relative px-md py-xs rounded-full font-mono text-mono-sm transition-colors ${
                 active
-                  ? 'text-light-on-surface dark:text-dark-on-surface'
+                  ? isManor
+                    ? 'text-dark-surface'
+                    : 'text-light-on-surface dark:text-dark-on-surface'
                   : 'text-light-on-surface-well dark:text-dark-on-surface-well opacity-75 hover:opacity-100'
               }`}
             >
@@ -214,7 +217,11 @@ export const DynamicsView: React.FC<DynamicsViewProps> = ({ onJumpToDate }) => {
                 <motion.span
                   layoutId="tf-active-pill"
                   transition={{ type: 'spring', stiffness: 450, damping: 35 }}
-                  className="absolute inset-0 rounded-full bg-light-surface-card dark:bg-dark-surface-card -z-10"
+                  className={`absolute inset-0 rounded-full -z-10 ${
+                    isManor
+                      ? 'bg-dark-on-surface'
+                      : 'bg-light-surface-card dark:bg-dark-surface-card'
+                  }`}
                 />
               )}
               <span className="relative z-10">{tf}</span>
@@ -269,6 +276,10 @@ export const DynamicsView: React.FC<DynamicsViewProps> = ({ onJumpToDate }) => {
                 <stop offset="0%" stopColor={themeMeta.signalHex} stopOpacity="0.22" />
                 <stop offset="100%" stopColor={themeMeta.signalHex} stopOpacity="0" />
               </linearGradient>
+              <linearGradient id="manorVelStroke" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#7A1224" />
+                <stop offset="100%" stopColor="#E02E4A" />
+              </linearGradient>
             </defs>
 
             {series.map((pt, idx) => {
@@ -296,7 +307,8 @@ export const DynamicsView: React.FC<DynamicsViewProps> = ({ onJumpToDate }) => {
               <path
                 d={linePath}
                 fill="none"
-                className="stroke-light-signal dark:stroke-dark-signal"
+                stroke={isManor ? 'url(#manorVelStroke)' : undefined}
+                className={isManor ? undefined : 'stroke-light-signal dark:stroke-dark-signal'}
                 strokeWidth="2"
                 strokeLinecap="round"
               />

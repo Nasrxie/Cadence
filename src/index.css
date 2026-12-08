@@ -78,6 +78,21 @@
   --c-outline: 38 48 59;
 }
 
+:root[data-theme='manor'] {
+  --c-surface: 9 8 10;
+  --c-on-surface: 237 230 220;
+  --c-surface-card: 18 16 19;
+  --c-surface-well: 26 22 28;
+  --c-primary: 196 35 60;
+  --c-on-primary: 237 230 220;
+  --c-signal: 196 35 60;
+  --c-calm: 184 150 88;
+  --c-caution: 212 132 147;
+  --c-ink-secondary: 158 148 153;
+  --c-ink-muted: 84 77 82;
+  --c-outline: 50 44 48;
+}
+
 @layer base {
   * {
     -webkit-tap-highlight-color: transparent;
@@ -128,7 +143,86 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .timer-breathing {
+  .timer-breathing,
+  .candle-glow {
     animation: none !important;
   }
+}
+
+/* Haunting Adeline — Manor Nocturne Theme */
+[data-theme='manor'] .font-display {
+  font-family: 'Cinzel', Georgia, serif;
+  letter-spacing: 0.02em;
+  font-weight: 500;
+}
+
+[data-theme='manor'] .font-title {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+}
+
+[data-theme='manor'] h2.uppercase {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+}
+
+[data-theme='manor'] .dark\:bg-dark-surface-card {
+  background-color: rgba(18, 16, 19, 0.88);
+  backdrop-filter: blur(6px);
+}
+
+[data-theme='manor'] .dark\:bg-dark-surface-well {
+  background-color: rgba(26, 22, 28, 0.9);
+}
+
+[data-theme='manor'] .dark\:border-dark-outline {
+  border-color: rgba(214, 198, 178, 0.09);
+}
+
+[data-theme='manor'] .dark\:text-dark-signal,
+[data-theme='manor'] .dark\:text-dark-primary {
+  color: #eb4d65;
+}
+
+[data-theme='manor'] .dark\:text-dark-calm {
+  color: #d2b276;
+}
+
+[data-theme='manor'] .dark\:text-dark-caution {
+  color: #d48493;
+}
+
+[data-theme='manor'] .dark\:bg-dark-caution {
+  background-color: #7a1c2e;
+}
+
+[data-theme='manor'] .manor-scrub-fill {
+  background: linear-gradient(90deg, rgba(196, 35, 60, 0.24) 0%, rgba(18, 16, 19, 0.1) 100%);
+}
+
+[data-theme='manor'] .manor-settled {
+  border-color: rgba(184, 150, 88, 0.35);
+}
+
+[data-theme='manor'] .manor-dock {
+  background-color: rgba(18, 16, 19, 0.8);
+  backdrop-filter: blur(20px);
+  border-color: rgba(214, 198, 178, 0.1);
+  border-top-color: rgba(184, 150, 88, 0.38);
+}
+
+@keyframes candlePulse {
+  0%, 100% {
+    filter: drop-shadow(0 0 4px rgba(224, 46, 74, 0.16));
+  }
+  50% {
+    filter: drop-shadow(0 0 10px rgba(224, 46, 74, 0.34));
+  }
+}
+
+[data-theme='manor'] .candle-glow {
+  animation: candlePulse 4s ease-in-out infinite;
 }

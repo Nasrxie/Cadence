@@ -23,8 +23,20 @@ import { createSeedData, STARTER_HABITS } from '../engine/seedData';
 import { CADENCE_THEMES, getThemeMeta, normalizeTheme } from '../engine/themes';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
+import { useAuth } from './AuthContext';
+import {
+  CloudSnapshot,
+  fetchCloudSnapshot,
+  generateUuid,
+  isUntouchedSeedState,
+  migrateStateIdsToUuid,
+  pushFullStateToCloud,
+  readPendingSync,
+  syncStateDiffToCloud,
+} from '../lib/syncEngine';
 
 const STORAGE_KEY = 'cadence_pwa_v1_state';
+const SYNCED_USER_KEY = 'cadence_synced_user_v1';
 
 function safeGetStorage(key: string): string | null {
   try {
@@ -105,13 +117,28 @@ export interface HabitDraftInput {
   gracePerWeek: number;
 }
 
+export type SyncStatus = 'local' | 'syncing' | 'synced' | 'offline' | 'conflict' | 'error';
+
+export interface SyncConflictInfo {
+  localHabitsCount: number;
+  cloudHabitsCount: number;
+  cloudSnapshot: CloudSnapshot;
+}
+
 interface CadenceContextValue {
   state: CadenceState;
   todayISO: string;
   activeTimer: ActiveTimerState;
+  syncStatus: SyncStatus;
+  lastSyncedAt: string | null;
+  syncError: string | null;
+  syncConflict: SyncConflictInfo | null;
+  resolveSyncConflict: (choice: 'use_cloud' | 'merge_local') => Promise<void>;
+  forceSyncNow: () => Promise<void>;
   setTheme: (theme: ThemeMode) => void;
   cycleTheme: () => void;
   toggleTheme: () => void;
+  toggleManorVocab: () => void;
   setSelectedDate: (iso: string) => void;
   setPhaseFilter: (phase: PhaseFilter) => void;
   toggleHideSettled: () => void;
@@ -141,6 +168,7 @@ interface CadenceContextValue {
 const CadenceContext = createContext<CadenceContextValue | null>(null);
 
 export const CadenceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user, configured: supabaseConfigured } = useAuth();
   const todayISO = useMemo(() => getLocalTodayISO(), []);
   const [state, setState] = useState<CadenceState>(() => loadInitialState(todayISO));
   const [activeTimer, setActiveTimer] = useState<ActiveTimerState>({
@@ -149,8 +177,18 @@ export const CadenceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     totalSec: 0,
     running: false,
   });
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>('local');
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [syncConflict, setSyncConflict] = useState<SyncConflictInfo | null>(null);
 
   const timerDateRef = useRef<string>(todayISO);
+  const stateRef = useRef<CadenceState>(state);
+  const lastSyncedStateRef = useRef<CadenceState | null>(null);
+  const hydratingRef = useRef<boolean>(false);
+  const activeUidRef = useRef<string | null>(null);
+
+  stateRef.current = state;
 
   // Sync theme attribute, dark class on <html>, and meta theme-color
   useEffect(() => {
@@ -178,6 +216,278 @@ export const CadenceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   useEffect(() => {
     safeSetStorage(STORAGE_KEY, JSON.stringify(state));
   }, [state]);
+
+  const applyCloudSnapshotToState = useCallback(
+    (snapshot: CloudSnapshot) => {
+      hydratingRef.current = true;
+      setState((prev) => {
+        const nextState: CadenceState = {
+          theme: snapshot.settings ? snapshot.settings.theme : prev.theme,
+          manorVocab: snapshot.settings ? snapshot.settings.manorVocab : prev.manorVocab,
+          selectedDate: todayISO,
+          phaseFilter: snapshot.settings ? snapshot.settings.phaseFilter : prev.phaseFilter,
+          hideSettled: snapshot.settings ? snapshot.settings.hideSettled : prev.hideSettled,
+          expandedHabitId: null,
+          wireframeMode: prev.wireframeMode,
+          habits: snapshot.habits,
+          logs: snapshot.logs,
+          journal: snapshot.journal,
+        };
+        lastSyncedStateRef.current = nextState;
+        return nextState;
+      });
+      window.setTimeout(() => {
+        hydratingRef.current = false;
+      }, 0);
+    },
+    [todayISO]
+  );
+
+  // Initial cloud hydration when user signs in
+  useEffect(() => {
+    const uid = user?.id ?? null;
+    if (!supabaseConfigured || !uid) {
+      activeUidRef.current = null;
+      lastSyncedStateRef.current = null;
+      setSyncConflict(null);
+      setSyncError(null);
+      setSyncStatus('local');
+      return;
+    }
+
+    if (activeUidRef.current === uid) return;
+    activeUidRef.current = uid;
+    let cancelled = false;
+
+    const hydrate = async () => {
+      setSyncStatus('syncing');
+      setSyncError(null);
+
+      try {
+        const cloud = await fetchCloudSnapshot(uid);
+        if (cancelled) return;
+
+        const currentLocal = stateRef.current;
+        const prevSyncedUid = safeGetStorage(SYNCED_USER_KEY);
+        const pending = readPendingSync();
+
+        if (!cloud.hasData) {
+          const hasLocalContent =
+            currentLocal.habits.length > 0 || Object.keys(currentLocal.journal).length > 0;
+          if (hasLocalContent) {
+            const migrated = await pushFullStateToCloud(uid, currentLocal, todayISO);
+            if (cancelled) return;
+            hydratingRef.current = true;
+            setState(migrated);
+            lastSyncedStateRef.current = migrated;
+            window.setTimeout(() => {
+              hydratingRef.current = false;
+            }, 0);
+          } else {
+            lastSyncedStateRef.current = currentLocal;
+          }
+          safeSetStorage(SYNCED_USER_KEY, uid);
+          setLastSyncedAt(new Date().toISOString());
+          setSyncStatus('synced');
+          return;
+        }
+
+        if (prevSyncedUid === uid) {
+          if (pending.dirtyAll) {
+            const pushed = await pushFullStateToCloud(uid, currentLocal, todayISO);
+            if (cancelled) return;
+            hydratingRef.current = true;
+            setState(pushed);
+            lastSyncedStateRef.current = pushed;
+            window.setTimeout(() => {
+              hydratingRef.current = false;
+            }, 0);
+          } else {
+            applyCloudSnapshotToState(cloud);
+          }
+          setLastSyncedAt(new Date().toISOString());
+          setSyncStatus('synced');
+          return;
+        }
+
+        const localEmpty =
+          currentLocal.habits.length === 0 && Object.keys(currentLocal.journal).length === 0;
+        if (localEmpty || isUntouchedSeedState(currentLocal)) {
+          applyCloudSnapshotToState(cloud);
+          safeSetStorage(SYNCED_USER_KEY, uid);
+          setLastSyncedAt(new Date().toISOString());
+          setSyncStatus('synced');
+          return;
+        }
+
+        setSyncConflict({
+          localHabitsCount: currentLocal.habits.length,
+          cloudHabitsCount: cloud.habits.length,
+          cloudSnapshot: cloud,
+        });
+        setSyncStatus('conflict');
+      } catch (err) {
+        if (cancelled) return;
+        const offline = typeof navigator !== 'undefined' && !navigator.onLine;
+        setSyncStatus(offline ? 'offline' : 'error');
+        setSyncError(err instanceof Error ? err.message : 'Unable to sync with cloud');
+      }
+    };
+
+    hydrate();
+    return () => {
+      cancelled = true;
+    };
+  }, [applyCloudSnapshotToState, supabaseConfigured, todayISO, user?.id]);
+
+  // Background cloud mirroring on local state edits
+  useEffect(() => {
+    const uid = user?.id;
+    if (!supabaseConfigured || !uid || hydratingRef.current || syncConflict) return;
+
+    const { state: uuidSafeState, migrated } = migrateStateIdsToUuid(state);
+    if (migrated) {
+      setState(uuidSafeState);
+      return;
+    }
+
+    if (!lastSyncedStateRef.current) return;
+    if (lastSyncedStateRef.current === state) return;
+
+    const timeoutId = window.setTimeout(async () => {
+      const baseline = lastSyncedStateRef.current;
+      if (!baseline || hydratingRef.current || syncConflict) return;
+      setSyncStatus('syncing');
+      setSyncError(null);
+      try {
+        await syncStateDiffToCloud(uid, baseline, stateRef.current, todayISO);
+        lastSyncedStateRef.current = stateRef.current;
+        setLastSyncedAt(new Date().toISOString());
+        setSyncStatus('synced');
+      } catch (err) {
+        const offline = typeof navigator !== 'undefined' && !navigator.onLine;
+        setSyncStatus(offline ? 'offline' : 'error');
+        setSyncError(err instanceof Error ? err.message : 'Sync paused');
+      }
+    }, 650);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [state, supabaseConfigured, syncConflict, todayISO, user?.id]);
+
+  const forceSyncNow = useCallback(async () => {
+    const uid = user?.id;
+    if (!supabaseConfigured || !uid || syncConflict) return;
+    setSyncStatus('syncing');
+    setSyncError(null);
+    try {
+      const pushed = await pushFullStateToCloud(uid, stateRef.current, todayISO);
+      hydratingRef.current = true;
+      setState(pushed);
+      lastSyncedStateRef.current = pushed;
+      window.setTimeout(() => {
+        hydratingRef.current = false;
+      }, 0);
+      safeSetStorage(SYNCED_USER_KEY, uid);
+      setLastSyncedAt(new Date().toISOString());
+      setSyncStatus('synced');
+    } catch (err) {
+      const offline = typeof navigator !== 'undefined' && !navigator.onLine;
+      setSyncStatus(offline ? 'offline' : 'error');
+      setSyncError(err instanceof Error ? err.message : 'Sync failed');
+    }
+  }, [supabaseConfigured, syncConflict, todayISO, user?.id]);
+
+  // Auto-flush pending edits when connection returns
+  useEffect(() => {
+    const handleOnline = () => {
+      if (user?.id && readPendingSync().dirtyAll) {
+        forceSyncNow().catch(() => {});
+      }
+    };
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, [forceSyncNow, user?.id]);
+
+  const resolveSyncConflict = useCallback(
+    async (choice: 'use_cloud' | 'merge_local') => {
+      const uid = user?.id;
+      if (!uid || !syncConflict) return;
+
+      if (choice === 'use_cloud') {
+        applyCloudSnapshotToState(syncConflict.cloudSnapshot);
+        safeSetStorage(SYNCED_USER_KEY, uid);
+        setSyncConflict(null);
+        setLastSyncedAt(new Date().toISOString());
+        setSyncStatus('synced');
+        return;
+      }
+
+      setSyncStatus('syncing');
+      setSyncError(null);
+      try {
+        const { state: localMigrated } = migrateStateIdsToUuid(stateRef.current);
+        const cloud = syncConflict.cloudSnapshot;
+
+        const cloudHabitsByName = new Map(
+          cloud.habits.map((h) => [h.name.trim().toLowerCase(), h.id])
+        );
+        const localIdRemap: Record<string, string> = {};
+        const mergedHabits = [...cloud.habits];
+
+        for (const h of localMigrated.habits) {
+          const existingById = mergedHabits.find((ch) => ch.id === h.id);
+          const existingByNameId = cloudHabitsByName.get(h.name.trim().toLowerCase());
+          if (existingById) {
+            localIdRemap[h.id] = existingById.id;
+          } else if (existingByNameId) {
+            localIdRemap[h.id] = existingByNameId;
+          } else {
+            localIdRemap[h.id] = h.id;
+            mergedHabits.push(h);
+          }
+        }
+
+        const mergedLogs: CadenceState['logs'] = {};
+        for (const [d, dayMap] of Object.entries(cloud.logs)) {
+          mergedLogs[d] = { ...dayMap };
+        }
+        for (const [d, dayMap] of Object.entries(localMigrated.logs)) {
+          if (!mergedLogs[d]) mergedLogs[d] = {};
+          for (const [hid, log] of Object.entries(dayMap)) {
+            const targetHid = localIdRemap[hid] || hid;
+            mergedLogs[d][targetHid] = log;
+          }
+        }
+
+        const mergedState: CadenceState = {
+          ...localMigrated,
+          theme: cloud.settings ? cloud.settings.theme : localMigrated.theme,
+          manorVocab: cloud.settings ? cloud.settings.manorVocab : localMigrated.manorVocab,
+          phaseFilter: cloud.settings ? cloud.settings.phaseFilter : localMigrated.phaseFilter,
+          hideSettled: cloud.settings ? cloud.settings.hideSettled : localMigrated.hideSettled,
+          habits: mergedHabits,
+          logs: mergedLogs,
+          journal: { ...cloud.journal, ...localMigrated.journal },
+        };
+
+        const pushed = await pushFullStateToCloud(uid, mergedState, todayISO);
+        hydratingRef.current = true;
+        setState(pushed);
+        lastSyncedStateRef.current = pushed;
+        window.setTimeout(() => {
+          hydratingRef.current = false;
+        }, 0);
+        safeSetStorage(SYNCED_USER_KEY, uid);
+        setSyncConflict(null);
+        setLastSyncedAt(new Date().toISOString());
+        setSyncStatus('synced');
+      } catch (err) {
+        setSyncStatus('error');
+        setSyncError(err instanceof Error ? err.message : 'Merge failed');
+      }
+    },
+    [applyCloudSnapshotToState, syncConflict, todayISO, user?.id]
+  );
 
   const updateLog = useCallback(
     (dateISO: string, habitId: string, updater: (prev: DayLog, habit?: Habit) => DayLog) => {
@@ -257,6 +567,13 @@ export const CadenceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const toggleTheme = useCallback(() => {
     cycleTheme();
   }, [cycleTheme]);
+
+  const toggleManorVocab = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      manorVocab: prev.manorVocab === false,
+    }));
+  }, []);
 
   const saveJournalEntry = useCallback((entryKey: string, patch: Partial<JournalEntry>) => {
     setState((prev) => {
@@ -377,6 +694,7 @@ export const CadenceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setState((prev) => {
       const next: CadenceState = {
         theme: prev.theme,
+        manorVocab: prev.manorVocab,
         selectedDate: todayISO,
         phaseFilter: 'All',
         hideSettled: false,
@@ -469,6 +787,7 @@ export const CadenceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const next: CadenceState = {
         ...createSeedData(todayISO),
         theme: prev.theme,
+        manorVocab: prev.manorVocab,
         wireframeMode: prev.wireframeMode,
       };
       safeSetStorage(STORAGE_KEY, JSON.stringify(next));
@@ -517,7 +836,7 @@ export const CadenceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         }
 
         const newHabit: Habit = {
-          id: `h_${Date.now()}`,
+          id: generateUuid(),
           name: draft.name.trim() || 'New Ritual',
           cue: draft.cue.trim() || 'Daily cadence',
           archetype: draft.archetype,
@@ -647,9 +966,16 @@ export const CadenceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     state,
     todayISO,
     activeTimer,
+    syncStatus,
+    lastSyncedAt,
+    syncError,
+    syncConflict,
+    resolveSyncConflict,
+    forceSyncNow,
     setTheme,
     cycleTheme,
     toggleTheme,
+    toggleManorVocab,
     setSelectedDate,
     setPhaseFilter,
     toggleHideSettled,

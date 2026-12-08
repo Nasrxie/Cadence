@@ -18,6 +18,7 @@ import {
 } from '../engine/momentum';
 import { HabitCard } from './HabitCard';
 import { ThemePicker } from './ThemePicker';
+import { CloudSyncSection } from './CloudSyncSection';
 import { getThemeMeta } from '../engine/themes';
 
 interface TodayViewProps {
@@ -31,10 +32,14 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer }) => {
   const {
     state,
     todayISO,
+    syncStatus,
+    syncConflict,
+    resolveSyncConflict,
     setSelectedDate,
     setPhaseFilter,
     toggleHideSettled,
     toggleWireframeMode,
+    toggleManorVocab,
     getDayLog,
     toggleGlobalRestDay,
     simulateDayState,
@@ -63,6 +68,8 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer }) => {
 
   const dateISO = state.selectedDate || todayISO;
   const isToday = dateISO === todayISO;
+  const isManor = state.theme === 'manor';
+  const useManorVocab = isManor && state.manorVocab !== false;
   const activeHabits = useMemo(
     () => state.habits.filter((h) => !h.archived),
     [state.habits]
@@ -73,6 +80,7 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer }) => {
   const radius = 19;
   const circ = 2 * Math.PI * radius;
   const dashOffset = circ * (1 - composite.score / 100);
+  const glowClass = isManor && composite.score >= 80 ? 'candle-glow' : '';
 
   const ribbonDays = useMemo(() => {
     return Array.from({ length: 14 }, (_, idx) => addDays(todayISO, idx - 13));
@@ -91,14 +99,14 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer }) => {
         <div className="flex flex-col gap-xs min-w-0 flex-1">
           <div className="flex items-center flex-wrap gap-x-sm gap-y-0.5">
             <span className="font-label text-label-sm uppercase text-light-ink-secondary dark:text-dark-ink-secondary tracking-wider">
-              {isToday ? getCircadianGreetingLabel() : 'Archive View'}
+              {isToday ? (useManorVocab ? 'Midnight Study' : getCircadianGreetingLabel()) : 'Archive View'}
             </span>
             <span className="w-1 h-1 rounded-full bg-light-ink-muted dark:bg-dark-ink-muted" />
             <span className="font-mono text-mono-sm text-light-ink-secondary dark:text-dark-ink-secondary tabular-nums">
               {dateISO}
             </span>
           </div>
-          <h1 className="font-display text-[26px] leading-[30px] sm:text-display-lg text-light-on-surface dark:text-dark-on-surface tracking-[-0.4px] truncate">
+          <h1 className="font-display text-display-lg-mobile sm:text-display-lg text-light-on-surface dark:text-dark-on-surface">
             {formatDateEditorial(dateISO)}
           </h1>
         </div>
@@ -114,7 +122,14 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer }) => {
           >
             <span
               className="w-2.5 h-2.5 rounded-full border border-black/15 dark:border-white/20"
-              style={{ backgroundColor: getThemeMeta(state.theme).signalHex }}
+              style={{
+                backgroundColor:
+                  syncStatus === 'conflict' || syncStatus === 'offline' || syncStatus === 'error'
+                    ? '#D97706'
+                    : syncStatus === 'synced'
+                    ? getThemeMeta(state.theme).calmHex
+                    : getThemeMeta(state.theme).signalHex,
+              }}
             />
             <span>Studio</span>
           </button>
@@ -125,10 +140,16 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer }) => {
               setShowMomentumPopover((v) => !v);
               setShowStudioPopover(false);
             }}
-            aria-label="Composite Momentum Score"
+            aria-label={`Composite ${useManorVocab ? 'Devotion' : 'Momentum'} Score`}
             className="flex items-center gap-xs sm:gap-sm px-sm sm:px-md py-xs rounded-full bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline hover:border-light-ink-muted dark:hover:border-dark-ink-muted transition-colors"
           >
-            <svg className="w-8 h-8 sm:w-10 sm:h-10 -rotate-90" viewBox="0 0 46 46" aria-hidden="true">
+            <svg className={`w-8 h-8 sm:w-10 sm:h-10 -rotate-90 ${glowClass}`} viewBox="0 0 46 46" aria-hidden="true">
+              <defs>
+                <linearGradient id="manorRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#7A1224" />
+                  <stop offset="100%" stopColor="#E02E4A" />
+                </linearGradient>
+              </defs>
               <circle
                 cx="23"
                 cy="23"
@@ -142,7 +163,8 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer }) => {
                 cy="23"
                 r={radius}
                 fill="none"
-                className="stroke-light-signal dark:stroke-dark-signal"
+                stroke={isManor ? 'url(#manorRingGrad)' : undefined}
+                className={isManor ? undefined : 'stroke-light-signal dark:stroke-dark-signal'}
                 strokeWidth="3.5"
                 strokeLinecap="round"
                 strokeDasharray={circ}
@@ -180,7 +202,9 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer }) => {
               className="absolute right-0 top-16 z-30 w-72 p-lg rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline shadow-md flex flex-col gap-md"
             >
               <div className="flex items-center justify-between">
-                <span className="font-title text-title-sm">Momentum Breakdown</span>
+                <span className="font-title text-title-sm">
+                  {useManorVocab ? 'Devotion Breakdown' : 'Momentum Breakdown'}
+                </span>
                 <button
                   type="button"
                   onClick={() => setShowMomentumPopover(false)}
@@ -234,7 +258,22 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer }) => {
                 </button>
               </div>
 
+              <CloudSyncSection onFlashNotice={flashNotice} />
+
               <ThemePicker compact />
+
+              {isManor && (
+                <button
+                  type="button"
+                  onClick={toggleManorVocab}
+                  className="w-full text-left px-md py-sm rounded-md bg-light-surface-well dark:bg-dark-surface-well font-body text-body-sm flex items-center justify-between"
+                >
+                  <span>Gothic Vocabulary</span>
+                  <span className="font-mono text-mono-sm text-light-calm dark:text-dark-calm">
+                    {state.manorVocab !== false ? 'Vows / Devotion' : 'Standard'}
+                  </span>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -420,7 +459,9 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer }) => {
                 onClick={() => setPhaseFilter(phase)}
                 className={`relative px-md py-xs rounded-full font-label text-label-sm whitespace-nowrap transition-colors ${
                   active
-                    ? 'text-light-on-surface dark:text-dark-on-surface'
+                    ? isManor
+                      ? 'text-dark-surface'
+                      : 'text-light-on-surface dark:text-dark-on-surface'
                     : 'text-light-on-surface-well dark:text-dark-on-surface-well opacity-75 hover:opacity-100'
                 }`}
               >
@@ -428,7 +469,11 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer }) => {
                   <motion.span
                     layoutId="phase-active-pill"
                     transition={{ type: 'spring', stiffness: 450, damping: 35 }}
-                    className="absolute inset-0 rounded-full bg-light-surface-card dark:bg-dark-surface-card -z-10 shadow-xs"
+                    className={`absolute inset-0 rounded-full -z-10 shadow-xs ${
+                      isManor
+                        ? 'bg-dark-on-surface'
+                        : 'bg-light-surface-card dark:bg-dark-surface-card'
+                    }`}
                   />
                 )}
                 <span className="relative z-10">{phase}</span>
@@ -450,13 +495,45 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer }) => {
         </button>
       </section>
 
+      {/* Cloud Merge Prompt (if local custom data collides with existing cloud data) */}
+      {syncConflict && (
+        <section className="px-lg py-md rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex flex-col sm:flex-row sm:items-center justify-between gap-md">
+          <div className="flex flex-col gap-0.5">
+            <span className="font-label text-label-sm uppercase tracking-wider text-tertiary-40 dark:text-dark-caution">
+              Cloud Sync Choice
+            </span>
+            <p className="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary">
+              You have {syncConflict.localHabitsCount} local rituals and {syncConflict.cloudHabitsCount} cloud rituals.
+            </p>
+          </div>
+          <div className="flex items-center gap-xs flex-shrink-0">
+            <button
+              type="button"
+              onClick={() => resolveSyncConflict('merge_local')}
+              className="px-md py-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm"
+            >
+              Merge Both
+            </button>
+            <button
+              type="button"
+              onClick={() => resolveSyncConflict('use_cloud')}
+              className="px-md py-xs rounded-full border border-light-outline dark:border-dark-outline font-label text-label-sm"
+            >
+              Use Cloud
+            </button>
+          </div>
+        </section>
+      )}
+
       {/* Calm Peak / Rest Banner */}
       {dayIntensity.allRest && activeHabits.length > 0 && (
         <section className="px-lg py-md rounded-lg bg-light-calm/10 dark:bg-dark-calm/15 border border-light-calm/30 dark:border-dark-calm/30 flex items-center justify-between gap-md">
           <div className="flex items-center gap-sm">
             <Shield className="w-4 h-4 text-light-calm dark:text-dark-calm flex-shrink-0" />
             <span className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
-              Recovery Shield active — momentum is frozen cleanly for this day.
+              {useManorVocab
+                ? 'Sanctuary active — devotion is frozen cleanly for this night.'
+                : 'Recovery Shield active — momentum is frozen cleanly for this day.'}
             </span>
           </div>
           <button
@@ -464,7 +541,7 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer }) => {
             onClick={() => toggleGlobalRestDay(dateISO)}
             className="font-label text-label-sm text-light-calm dark:text-dark-calm hover:underline flex-shrink-0"
           >
-            Lift Shield
+            {useManorVocab ? 'Lift Sanctuary' : 'Lift Shield'}
           </button>
         </section>
       )}
@@ -500,7 +577,11 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer }) => {
       ) : (
         <div className="flex flex-col gap-xl">
           {allSettledToday && !dayIntensity.allRest && (
-            <div className="px-lg py-md rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex items-center justify-between gap-md">
+            <div
+              className={`px-lg py-md rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex items-center justify-between gap-md ${
+                isManor ? 'manor-settled' : ''
+              }`}
+            >
               <div>
                 <span className="font-label text-label-sm uppercase tracking-wider text-light-calm dark:text-dark-calm">
                   Calm Peak

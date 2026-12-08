@@ -1,8 +1,9 @@
 import React from 'react';
-import { Activity, BookOpen, LayoutGrid, Plus, Sun } from 'lucide-react';
+import { Activity, BookOpen, LayoutGrid, Plus, Sun, Users } from 'lucide-react';
 import { motion } from 'motion/react';
 import { AppView } from '../types/cadence';
 import { useCadence } from '../context/CadenceContext';
+import { usePeers } from '../context/PeerContext';
 import { formatSeconds } from '../engine/dateUtils';
 
 interface FloatingDockProps {
@@ -16,6 +17,7 @@ const NAV_ITEMS: Array<{ id: AppView; label: string; Icon: React.FC<{ className?
   { id: 'dynamics', label: 'Dynamics', Icon: Activity },
   { id: 'rituals', label: 'Rituals', Icon: LayoutGrid },
   { id: 'journal', label: 'Journal', Icon: BookOpen },
+  { id: 'peers', label: 'Peers', Icon: Users },
 ];
 
 export const FloatingDock: React.FC<FloatingDockProps> = ({
@@ -24,6 +26,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
   onOpenComposer,
 }) => {
   const { activeTimer } = useCadence();
+  const { unreadCount } = usePeers();
 
   return (
     <nav
@@ -31,7 +34,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
       className="fixed bottom-lg sm:bottom-xl inset-x-0 z-40 flex items-center justify-center px-md pointer-events-none"
     >
       <div className="pointer-events-auto flex items-center gap-sm max-w-full">
-        <div className="inline-flex items-center p-xs rounded-full bg-light-surface-card/90 dark:bg-dark-surface-card/90 backdrop-blur-md border border-light-outline dark:border-dark-outline shadow-sm gap-xs">
+        <div className="manor-dock inline-flex items-center p-xs rounded-full bg-light-surface-card/90 dark:bg-dark-surface-card/90 backdrop-blur-md border border-light-outline dark:border-dark-outline shadow-sm gap-xs">
           {NAV_ITEMS.map(({ id, label, Icon }) => {
             const isActive = activeView === id;
             return (
@@ -59,6 +62,12 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                   <span
                     title={`Timer running: ${formatSeconds(activeTimer.remainingSec)}`}
                     className="w-2 h-2 rounded-full bg-light-signal dark:bg-dark-signal animate-pulse"
+                  />
+                )}
+                {id === 'peers' && unreadCount > 0 && (
+                  <span
+                    title={`${unreadCount} pending peer update${unreadCount === 1 ? '' : 's'}`}
+                    className="w-2 h-2 rounded-full bg-light-signal dark:bg-dark-signal"
                   />
                 )}
               </button>

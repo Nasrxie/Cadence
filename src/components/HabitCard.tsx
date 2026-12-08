@@ -37,6 +37,8 @@ export const HabitCard: React.FC<HabitCardProps> = ({ habit, log, dateISO, index
 
   const isExpanded = state.expandedHabitId === habit.id;
   const isSettled = log.completed || log.rest;
+  const isManor = state.theme === 'manor';
+  const useManorVocab = isManor && state.manorVocab !== false;
   const isTiming = activeTimer.habitId === habit.id;
   const momentum = computeHabitMomentum(habit, state.logs, dateISO, todayISO);
   const bestVelocity = computeBestVelocity(habit, state.logs, todayISO);
@@ -336,13 +338,15 @@ export const HabitCard: React.FC<HabitCardProps> = ({ habit, log, dateISO, index
       className={`relative overflow-hidden rounded-lg bg-light-surface-card dark:bg-dark-surface-card border transition-colors ${
         isTiming
           ? 'timer-breathing border-2'
+          : isSettled && isManor
+          ? 'manor-settled border-light-outline dark:border-dark-outline'
           : 'border-light-outline dark:border-dark-outline hover:border-light-ink-muted/60 dark:hover:border-dark-ink-muted/60'
       }`}
     >
       {/* Quantified Liquid Fill */}
       {habit.archetype === 'quantified' && !log.rest && (
         <div
-          className="absolute inset-y-0 left-0 bg-light-signal/10 dark:bg-dark-signal/15 pointer-events-none transition-all duration-150"
+          className="manor-scrub-fill absolute inset-y-0 left-0 bg-light-signal/10 dark:bg-dark-signal/15 pointer-events-none transition-all duration-150"
           style={{ width: `${qPct}%` }}
         />
       )}
@@ -369,7 +373,7 @@ export const HabitCard: React.FC<HabitCardProps> = ({ habit, log, dateISO, index
               </span>
               {log.rest && (
                 <span className="px-sm py-0.5 rounded-full bg-light-calm/15 dark:bg-dark-calm/20 text-light-calm dark:text-dark-calm font-label text-label-sm">
-                  Rest Day
+                  {useManorVocab ? 'Sanctuary' : 'Rest Day'}
                 </span>
               )}
               {overflowBonus && !log.rest && (

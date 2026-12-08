@@ -1,0 +1,1166 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cadence — Today</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-terracotta': '#C85A32',
+        'deep-sage': '#4A6B5D',
+        'subtle-amber': '#C48A3B',
+        'primary-10': '#390C00',
+        'primary-40': '#A23E18',
+        'primary-90': '#FFDBCF',
+        'primary-95': '#FFEDE8',
+        'secondary-20': '#15362A',
+        'secondary-40': '#446557',
+        'secondary-90': '#C6EBD9',
+        'secondary-95': '#D4F9E7',
+        'tertiary-40': '#845402',
+        'tertiary-90': '#FFDDB7',
+        'tertiary-95': '#FFEEDE',
+        'neutral-10': '#1D1C16',
+        'neutral-90': '#E7E2D9',
+        'neutral-95': '#F5F0E7',
+        'light-surface': '#F7F6F2',
+        'light-on-surface': '#171614',
+        'light-surface-card': '#FFFFFF',
+        'light-on-surface-card': '#171614',
+        'light-surface-well': '#EFECE6',
+        'light-on-surface-well': '#171614',
+        'light-primary': '#A23E18',
+        'light-on-primary': '#FFFFFF',
+        'light-secondary': '#4A6B5D',
+        'light-on-secondary': '#FFFFFF',
+        'light-signal': '#C85A32',
+        'light-calm': '#4A6B5D',
+        'light-caution': '#C48A3B',
+        'light-ink-secondary': '#6F6C65',
+        'light-ink-muted': '#A6A29A',
+        'light-outline': '#E3E0D8',
+        'dark-surface': '#0D0D0C',
+        'dark-on-surface': '#F3F1EB',
+        'dark-surface-card': '#161614',
+        'dark-on-surface-card': '#F3F1EB',
+        'dark-surface-well': '#1F1F1C',
+        'dark-on-surface-well': '#F3F1EB',
+        'dark-primary': '#DF6E45',
+        'dark-on-primary': '#1D1C16',
+        'dark-secondary': '#6B9483',
+        'dark-on-secondary': '#0D0D0C',
+        'dark-signal': '#DF6E45',
+        'dark-calm': '#6B9483',
+        'dark-caution': '#D69D4E',
+        'dark-ink-secondary': '#8F8C84',
+        'dark-ink-muted': '#55534E',
+        'dark-outline': '#262522',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        'section': '40px',
+      },
+      fontFamily: {
+        'display': ['"Cormorant Garamond"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '400' }],
+        'display-manor': ['40px', { lineHeight: '44px', letterSpacing: '-0.8px', fontWeight: '500' }],
+        'display-manor-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.64px', fontWeight: '500' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.36px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.27px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '20px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.6px', fontWeight: '600' }],
+        'mono-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.4px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'tactile-snap': '180ms',
+        'card-expand': '280ms',
+        'sheet-enter': '350ms',
+      },
+      transitionDelay: {
+        'tactile-snap': '0ms',
+        'card-expand': '0ms',
+        'sheet-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'tactile-snap': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'card-expand': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'sheet-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&amp;family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&amp;family=Instrument+Serif:ital@0;1&amp;family=JetBrains+Mono:wght@400;500&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes breatheBorder {
+      0%, 100% { border-color: rgba(200, 90, 50, 0.28); }
+      50% { border-color: rgba(200, 90, 50, 0.72); }
+    }
+    .dark .timer-breathing { animation: breatheBorderDark 2.8s ease-in-out infinite; }
+    @keyframes breatheBorderDark {
+      0%, 100% { border-color: rgba(223, 110, 69, 0.28); }
+      50% { border-color: rgba(223, 110, 69, 0.75); }
+    }
+    .timer-breathing { animation: breatheBorder 2.8s ease-in-out infinite; }
+    @keyframes cardEnter {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .card-stagger { animation: cardEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+    /* Manor Nocturne Theme */
+    [data-theme="manor"] body { background-color: #09080A !important; color: #EDE6DC !important; }
+    [data-theme="manor"] .font-display { font-family: "Cinzel", serif !important; letter-spacing: 0.02em !important; font-weight: 500 !important; }
+    [data-theme="manor"] h2.uppercase,
+    [data-theme="manor"] .font-title { font-family: "Cormorant Garamond", serif !important; font-size: 17px !important; letter-spacing: -0.01em !important; }
+    [data-theme="manor"] .manor-card,
+    [data-theme="manor"] article[data-habit-id],
+    [data-theme="manor"] #momentum-ring-btn,
+    [data-theme="manor"] .bg-dark-surface-card { background-color: rgba(18, 16, 19, 0.88) !important; backdrop-filter: blur(6px); border-color: rgba(214, 198, 178, 0.09) !important; }
+    [data-theme="manor"] .bg-dark-surface-well { background-color: rgba(26, 22, 28, 0.90) !important; border-color: rgba(214, 198, 178, 0.09) !important; }
+    [data-theme="manor"] .text-dark-on-surface,
+    [data-theme="manor"] .text-dark-on-surface-card,
+    [data-theme="manor"] .text-dark-on-surface-well { color: #EDE6DC !important; }
+    [data-theme="manor"] .text-dark-ink-secondary { color: #8E8489 !important; }
+    [data-theme="manor"] .text-dark-ink-muted { color: #544D52 !important; }
+    [data-theme="manor"] .border-dark-outline { border-color: rgba(214, 198, 178, 0.09) !important; }
+    [data-theme="manor"] .text-dark-signal,
+    [data-theme="manor"] .dark\:text-dark-signal,
+    [data-theme="manor"] .dark\:text-dark-primary { color: #EB4D65 !important; }
+    [data-theme="manor"] .bg-dark-signal,
+    [data-theme="manor"] .dark\:bg-dark-signal { background-color: #C4233C !important; }
+    [data-theme="manor"] .bg-dark-primary,
+    [data-theme="manor"] .dark\:bg-dark-primary,
+    [data-theme="manor"] .ritual-toggle-btn,
+    [data-theme="manor"] nav a[aria-label="Create new ritual"] { background-color: #C4233C !important; color: #EDE6DC !important; }
+    [data-theme="manor"] .text-dark-calm,
+    [data-theme="manor"] .dark\:text-dark-calm { color: #D2B276 !important; }
+    [data-theme="manor"] .restraint-affirm-btn { color: #D2B276 !important; background-color: rgba(184, 150, 88, 0.14) !important; }
+    [data-theme="manor"] .border-dark-calm,
+    [data-theme="manor"] .dark\:border-dark-calm { border-color: #B89658 !important; }
+    [data-theme="manor"] .bg-dark-calm\/20,
+    [data-theme="manor"] .dark\:bg-dark-calm\/20 { background-color: rgba(184, 150, 88, 0.16) !important; }
+    [data-theme="manor"] .dark\:bg-dark-signal\/40 { background-color: rgba(196, 35, 60, 0.42) !important; }
+    [data-theme="manor"] .bg-dark-signal\/15,
+    [data-theme="manor"] .scrub-fill { background: linear-gradient(90deg, rgba(196, 35, 60, 0.24) 0%, rgba(18, 16, 19, 0.1) 100%) !important; }
+    [data-theme="manor"] .hold-fill { background-color: rgba(196, 35, 60, 0.28) !important; }
+    [data-theme="manor"] .manor-settled { border-color: rgba(184, 150, 88, 0.35) !important; }
+    [data-theme="manor"] .manor-dock {
+      background-color: rgba(18, 16, 19, 0.80) !important;
+      backdrop-filter: blur(20px) !important;
+      border-color: rgba(214, 198, 178, 0.1) !important;
+      border-top-color: rgba(184, 150, 88, 0.38) !important;
+    }
+    @keyframes candlePulse {
+      0%, 100% { filter: drop-shadow(0 0 4px rgba(224, 46, 74, 0.16)); }
+      50% { filter: drop-shadow(0 0 10px rgba(224, 46, 74, 0.34)); }
+    }
+    [data-theme="manor"] .candle-glow { animation: candlePulse 4s ease-in-out infinite; }
+    #manor-grain, #manor-bg-art { display: none; }
+    [data-theme="manor"] #manor-grain,
+    [data-theme="manor"] #manor-bg-art { display: block; }
+    @media (prefers-reduced-motion: reduce) {
+      .timer-breathing, .card-stagger, .candle-glow { animation: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body transition-colors duration-200">
+  <img id="manor-bg-art" src="https://lh3.googleusercontent.com/aida/ALJJyrDa1maIDx4MdM5RcoE4gXa6Oy3SdU4fzcXMNiobzsFLfaqQNA3OMK90r_DZk-i182Vi83bkwa2WnV4PUMLQ7rAA2ucFYTclsFkhnn7MhcK8a9Q-TlgC7VZFxl2-pCweGefhzn2k5TuBUOHsvZ4rtZCDcO9CWHmx64FyRvigYBOvYL_otD5gxMhJjpOL8g4-wKM5AoyMIDbSuinJ7V_-bfS-_VfGYlWxvjHlTI_hb838qvI6w4heso2OqRE" alt class="fixed inset-0 w-full h-full object-cover pointer-events-none z-0 opacity-[0.14]" aria-hidden="true">
+  <!-- Subtle architectural paper grain overlay for Manor Nocturne -->
+  <svg id="manor-grain" class="fixed inset-0 w-full h-full pointer-events-none z-50 opacity-[0.025]" aria-hidden="true">
+    <filter id="manorNoise"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch"></feTurbulence></filter>
+    <rect width="100%" height="100%" filter="url(#manorNoise)"></rect>
+  </svg>
+  <div id="app" class="relative z-10 min-h-[884px] max-w-[760px] mx-auto px-xl pt-xl pb-[120px] flex flex-col gap-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Rendered dynamically by Cadence Engine -->
+  </div>
+
+  <!-- Floating Bottom Dock -->
+  <nav aria-label="Primary navigation" class="fixed bottom-xl left-1/2 -translate-x-1/2 z-40 flex items-center gap-sm">
+    <div class="manor-dock inline-flex items-center p-xs rounded-full bg-light-surface-card/90 dark:bg-dark-surface-card/90 backdrop-blur-md border border-light-outline dark:border-dark-outline shadow-sm gap-xs">
+      <a href="../today/Today.html" aria-current="page" class="inline-flex items-center gap-xs px-lg py-sm rounded-full bg-light-surface-well dark:bg-dark-surface-well text-light-on-surface dark:text-dark-on-surface font-label text-label-md transition-colors duration-tactile-snap">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+        <span data-design-text-token="label-md">Today</span>
+      </a>
+      <a href="../dynamics/Dynamics.html" class="inline-flex items-center gap-xs px-md py-sm rounded-full text-light-ink-secondary dark:text-dark-ink-secondary hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-md transition-colors duration-tactile-snap">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+        <span data-design-text-token="label-md">Dynamics</span>
+      </a>
+      <a href="../rituals/Rituals.html" class="inline-flex items-center gap-xs px-md py-sm rounded-full text-light-ink-secondary dark:text-dark-ink-secondary hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-md transition-colors duration-tactile-snap">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="14" rx="1"></rect><rect width="7" height="7" x="3" y="14" rx="1"></rect></svg>
+        <span data-design-text-token="label-md">Rituals</span>
+      </a>
+    </div>
+    <a href="../composer/HabitComposer.html" aria-label="Create new ritual" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-sm transition-transform duration-tactile-snap active:scale-95 hover:opacity-90">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+    </a>
+  </nav>
+
+  <script>
+    (function() {
+      const STORAGE_KEY = 'cadence_v2_manor_state';
+      const TODAY_ISO = '2026-12-07';
+
+      function safeGetStorage(key) {
+        try { return window.localStorage ? window.localStorage.getItem(key) : null; } catch (e) { return null; }
+      }
+      function safeSetStorage(key, val) {
+        try { if (window.localStorage) window.localStorage.setItem(key, val); } catch (e) {}
+      }
+
+      function addDays(iso, delta) {
+        const d = new Date(iso + 'T12:00:00Z');
+        d.setUTCDate(d.getUTCDate() + delta);
+        return d.toISOString().slice(0, 10);
+      }
+
+      function formatDateEditorial(iso) {
+        const d = new Date(iso + 'T12:00:00Z');
+        const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+        const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        return `${days[d.getUTCDay()]}, ${months[d.getUTCMonth()]} ${d.getUTCDate()}`;
+      }
+
+      function pseudoRand(seed) {
+        let x = Math.sin(seed * 9301 + 49297) * 233280;
+        return x - Math.floor(x);
+      }
+
+      function createSeedData() {
+        const habits = [
+          { id: 'h1', name: 'Morning Sunlight Walk', cue: '10 mins outside before checking messages', archetype: 'ritual', window: 'Morning', target: 1, unit: '', baseMomentum: 91.4, bestVelocity: 94.8, gracePerWeek: 1 },
+          { id: 'h2', name: 'Deep Work Session', cue: 'Single-tasking block with phone in another room', archetype: 'timed', window: 'Morning', target: 90, unit: 'm', baseMomentum: 84.6, bestVelocity: 89.2, gracePerWeek: 1 },
+          { id: 'h3', name: 'Hydration', cue: 'Mineral water across the day', archetype: 'quantified', window: 'Anytime', target: 2.5, step: 0.25, unit: 'L', baseMomentum: 82.4, bestVelocity: 88.0, gracePerWeek: 1 },
+          { id: 'h4', name: 'Mobility & Decompression', cue: 'Thoracic spine & hip opener between blocks', archetype: 'timed', window: 'Midday', target: 15, unit: 'm', baseMomentum: 66.5, bestVelocity: 74.0, gracePerWeek: 2 },
+          { id: 'h5', name: 'No Caffeine After 2 PM', cue: 'Protect deep sleep architecture', archetype: 'restraint', window: 'Midday', target: 1, unit: '', baseMomentum: 88.0, bestVelocity: 92.5, gracePerWeek: 1 },
+          { id: 'h6', name: 'Read Non-Fiction', cue: 'Paper book before winding down', archetype: 'quantified', window: 'Evening', target: 25, step: 5, unit: 'pages', baseMomentum: 78.2, bestVelocity: 85.1, gracePerWeek: 1 },
+          { id: 'h7', name: 'Zero Screens in Bed', cue: 'Phone docks on kitchen counter at 10 PM', archetype: 'restraint', window: 'Evening', target: 1, unit: '', baseMomentum: 54.3, bestVelocity: 64.0, gracePerWeek: 2 }
+        ];
+
+        const notesPool = [
+          { habitId: 'h1', offset: -2, text: 'Crisp air at 7:15 AM — felt alert immediately.' },
+          { habitId: 'h2', offset: -1, text: 'Drafted full architecture spec without context switching.' },
+          { habitId: 'h4', offset: -4, text: 'Shoulders felt tight after back-to-back calls, 15m helped.' },
+          { habitId: 'h5', offset: -3, text: 'Switched to roasted barley tea at 2:30 PM.' },
+          { habitId: 'h6', offset: -5, text: 'Finished chapter on Braun industrial design principles.' },
+          { habitId: 'h7', offset: -1, text: 'Left phone in hallway; read 12 pages instead.' },
+          { habitId: 'h7', offset: -6, text: 'Slipped due to late flight arrival, back on track tonight.' }
+        ];
+
+        const logs = {}; // logs[dateISO][habitId] = { value, completed, rest, friction, trigger, note }
+        for (let i = -89; i <= 0; i++) {
+          const date = addDays(TODAY_ISO, i);
+          const isRestPause = (i >= -23 && i <= -21); // 3-day Rest/Recovery pause 3 weeks ago
+          logs[date] = {};
+          habits.forEach((h, hIdx) => {
+            const r = pseudoRand((i + 100) * 13 + hIdx * 7);
+            if (isRestPause) {
+              logs[date][h.id] = { value: 0, completed: false, rest: true, friction: null, trigger: null, note: i === -22 && hIdx === 0 ? 'Intentional recovery pause during travel.' : '' };
+              return;
+            }
+            if (i === 0) {
+              // Today's initial Mid-Day Active state
+              if (h.id === 'h1') logs[date][h.id] = { value: 1, completed: true, rest: false, friction: 'Flow', trigger: null, note: 'Clear morning light at 7:20 AM.' };
+              else if (h.id === 'h3') logs[date][h.id] = { value: 1.6, completed: false, rest: false, friction: 'Steady', trigger: null, note: '' };
+              else if (h.id === 'h5') logs[date][h.id] = { value: 1, completed: false, intact: true, rest: false, friction: null, trigger: null, note: '' };
+              else if (h.id === 'h7') logs[date][h.id] = { value: 1, completed: false, intact: true, rest: false, friction: null, trigger: null, note: '' };
+              else logs[date][h.id] = { value: 0, completed: false, rest: false, friction: null, trigger: null, note: '' };
+              return;
+            }
+            const threshold = h.baseMomentum / 105;
+            const hit = r < threshold;
+            const frictions = ['Flow', 'Steady', 'Heavy'];
+            const friction = hit ? frictions[Math.floor(pseudoRand(i * 31 + hIdx) * (h.id === 'h7' ? 3 : 2.2))] : null;
+            let val = 0;
+            if (h.archetype === 'quantified') {
+              if (hit) val = h.target + (r < 0.25 ? (h.step || 1) : 0);
+              else val = r < threshold + 0.18 ? Number((h.target * 0.6).toFixed(2)) : 0;
+            } else if (h.archetype === 'timed') {
+              val = hit ? h.target : (r < threshold + 0.15 ? Math.round(h.target * 0.5) : 0);
+            } else {
+              val = hit ? 1 : 0;
+            }
+            const matchedNote = notesPool.find(n => n.habitId === h.id && n.offset === i);
+            logs[date][h.id] = {
+              value: val,
+              completed: hit,
+              intact: h.archetype === 'restraint' ? hit : undefined,
+              slipped: h.archetype === 'restraint' && !hit,
+              trigger: h.archetype === 'restraint' && !hit ? 'Fatigue' : null,
+              rest: false,
+              friction,
+              note: matchedNote ? matchedNote.text : ''
+            };
+          });
+        }
+
+        return {
+          theme: 'manor',
+          manorVocab: true,
+          selectedDate: TODAY_ISO,
+          phaseFilter: 'All',
+          hideSettled: false,
+          expandedHabitId: null,
+          habits,
+          logs
+        };
+      }
+
+      function loadState() {
+        const raw = safeGetStorage(STORAGE_KEY);
+        if (raw) {
+          try {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.habits) && parsed.logs) return parsed;
+          } catch (e) {}
+        }
+        const seed = createSeedData();
+        safeSetStorage(STORAGE_KEY, JSON.stringify(seed));
+        return seed;
+      }
+
+      let state = loadState();
+      let holdTimers = {};
+      let activeTimer = { habitId: null, remainingSec: 0, totalSec: 0, running: false, intervalId: null };
+      let showMomentumPopover = false;
+      let showDemoPopover = false;
+
+      function saveState() {
+        safeSetStorage(STORAGE_KEY, JSON.stringify(state));
+      }
+
+      function applyTheme() {
+        const root = document.documentElement;
+        if (state.theme === 'manor') {
+          root.classList.add('dark');
+          root.setAttribute('data-theme', 'manor');
+        } else if (state.theme === 'dark') {
+          root.classList.add('dark');
+          root.removeAttribute('data-theme');
+        } else {
+          root.classList.remove('dark');
+          root.removeAttribute('data-theme');
+        }
+      }
+
+      function vocab(std, manor) {
+        return (state.theme === 'manor' && state.manorVocab !== false) ? manor : std;
+      }
+
+      // Compute elastic Momentum Score for a habit up to a given date
+      function computeHabitMomentum(habit, upToDate) {
+        let score = habit.baseMomentum - 6;
+        for (let i = -20; i <= 0; i++) {
+          const d = addDays(upToDate, i);
+          const log = state.logs[d] && state.logs[d][habit.id];
+          if (!log) continue;
+          if (log.rest) {
+            // Freeze momentum cleanly with zero penalty
+            continue;
+          }
+          if (log.completed || (habit.archetype === 'restraint' && log.intact && d < TODAY_ISO)) {
+            const gain = (100 - score) * 0.14;
+            const overflow = (habit.archetype === 'quantified' && log.value > habit.target) ? 0.6 : 0;
+            score = Math.min(99.5, score + gain + overflow);
+          } else if (habit.archetype === 'quantified' && log.value > 0) {
+            const ratio = Math.min(1, log.value / habit.target);
+            score = Math.min(99.5, score + ratio * 2.1);
+          } else if (d < TODAY_ISO) {
+            // Gentle elastic dip (-7% of current) rather than resetting to 0
+            score = Math.max(12.0, score * 0.93);
+          }
+        }
+        return Number(score.toFixed(1));
+      }
+
+      function computeCompositeMomentum(dateISO) {
+        if (!state.habits.length) return { score: 0, delta: 0 };
+        let sum = 0;
+        let prevSum = 0;
+        const prevDate = addDays(dateISO, -1);
+        state.habits.forEach(h => {
+          sum += computeHabitMomentum(h, dateISO);
+          prevSum += computeHabitMomentum(h, prevDate);
+        });
+        const score = Number((sum / state.habits.length).toFixed(1));
+        const prev = Number((prevSum / state.habits.length).toFixed(1));
+        return { score, delta: Number((score - prev).toFixed(1)) };
+      }
+
+      function getDayIntensity(dateISO) {
+        const dayLogs = state.logs[dateISO];
+        if (!dayLogs || !state.habits.length) return { ratio: 0, allRest: false, overflow: false };
+        let restCount = 0;
+        let done = 0;
+        let overflow = false;
+        state.habits.forEach(h => {
+          const l = dayLogs[h.id];
+          if (!l) return;
+          if (l.rest) restCount++;
+          else if (l.completed || (h.archetype === 'restraint' && l.intact)) done++;
+          if (h.archetype === 'quantified' && l.value > h.target) overflow = true;
+        });
+        return {
+          ratio: done / state.habits.length,
+          allRest: restCount === state.habits.length,
+          overflow
+        };
+      }
+
+      function ensureDayLog(dateISO, habitId) {
+        if (!state.logs[dateISO]) state.logs[dateISO] = {};
+        if (!state.logs[dateISO][habitId]) {
+          state.logs[dateISO][habitId] = { value: 0, completed: false, rest: false, friction: null, trigger: null, note: '' };
+        }
+        return state.logs[dateISO][habitId];
+      }
+
+      function render() {
+        applyTheme();
+        const app = document.getElementById('app');
+        const dateISO = state.selectedDate || TODAY_ISO;
+        const isToday = dateISO === TODAY_ISO;
+        const composite = computeCompositeMomentum(dateISO);
+        const radius = 19;
+        const circ = 2 * Math.PI * radius;
+        const dashOffset = circ * (1 - composite.score / 100);
+        const isManor = state.theme === 'manor';
+        const glowClass = (isManor && composite.score >= 80) ? 'candle-glow' : '';
+
+        // 1. Header & Composite Momentum Ring
+        let html = `
+          <header class="flex items-start justify-between gap-md relative">
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center gap-sm">
+                <span class="font-label text-label-sm uppercase text-light-ink-secondary dark:text-dark-ink-secondary tracking-wider whitespace-nowrap" data-design-text-token="label-sm">${isToday ? (isManor ? 'Midnight Study' : 'Morning Rhythm') : 'Archive View'}</span>
+                <span class="w-1 h-1 rounded-full bg-light-ink-muted dark:bg-dark-ink-muted"></span>
+                <span class="font-mono text-mono-sm text-light-ink-secondary dark:text-dark-ink-secondary tabular-nums whitespace-nowrap" data-design-text-token="mono-sm">${dateISO}</span>
+              </div>
+              <h1 class="font-display text-display-lg-mobile text-light-on-surface dark:text-dark-on-surface" data-design-text-token="display-lg-mobile">${formatDateEditorial(dateISO)}</h1>
+            </div>
+
+            <div class="flex items-center gap-sm">
+              <button type="button" id="demo-toggle-btn" class="px-md py-xs rounded-full bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline font-label text-label-sm text-light-on-surface-well dark:text-dark-on-surface-well transition-colors">
+                Demo
+              </button>
+
+              <button type="button" id="momentum-ring-btn" aria-label="Composite ${vocab('Momentum', 'Devotion')} Score" class="flex items-center gap-sm px-md py-xs rounded-full bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline hover:border-light-ink-muted dark:hover:border-dark-ink-muted transition-colors">
+                <svg class="w-10 h-10 -rotate-90 ${glowClass}" viewBox="0 0 46 46" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="manorRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#7A1224"/>
+                      <stop offset="100%" stop-color="#E02E4A"/>
+                    </linearGradient>
+                  </defs>
+                  <circle cx="23" cy="23" r="${radius}" fill="none" class="stroke-light-surface-well dark:stroke-dark-surface-well" stroke-width="3.5" />
+                  <circle cx="23" cy="23" r="${radius}" fill="none" ${isManor ? 'stroke="url(#manorRingGrad)"' : 'class="stroke-light-signal dark:stroke-dark-signal transition-all duration-300"'} stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${dashOffset}" />
+                </svg>
+                <div class="flex flex-col items-start pr-xs">
+                  <span class="font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface tabular-nums leading-none" data-design-text-token="mono-md">${composite.score.toFixed(1)}</span>
+                  <span class="font-mono text-mono-sm text-light-calm dark:text-dark-calm tabular-nums leading-tight" data-design-text-token="mono-sm">${composite.delta >= 0 ? '+' : ''}${composite.delta.toFixed(1)}</span>
+                </div>
+              </button>
+            </div>
+        `;
+
+        // Momentum Breakdown Popover
+        if (showMomentumPopover) {
+          html += `
+            <div class="absolute right-0 top-16 z-30 w-72 p-lg rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline shadow-md flex flex-col gap-md">
+              <div class="flex items-center justify-between">
+                <span class="font-title text-title-sm" data-design-text-token="title-sm">${vocab('Momentum', 'Devotion')} Breakdown</span>
+                <button type="button" id="close-momentum-popover" class="text-light-ink-secondary dark:text-dark-ink-secondary text-body-sm">Close</button>
+              </div>
+              <p class="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary" data-design-text-token="body-sm">Elastic velocity rewards consistency and cushions single missed days.</p>
+              <div class="flex flex-col gap-xs">
+                ${state.habits.slice(0, 5).map(h => `
+                  <div class="flex items-center justify-between text-body-sm">
+                    <span class="text-light-on-surface dark:text-dark-on-surface truncate pr-sm">${h.name}</span>
+                    <span class="font-mono text-mono-sm text-light-primary dark:text-dark-signal tabular-nums">${computeHabitMomentum(h, dateISO).toFixed(1)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        // Demo Controls Popover
+        if (showDemoPopover) {
+          html += `
+            <div class="absolute right-0 top-16 z-30 w-72 p-lg rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline shadow-md flex flex-col gap-md">
+              <div class="flex items-center justify-between">
+                <span class="font-title text-title-sm">Prototype Studio</span>
+                <button type="button" id="close-demo-popover" class="text-light-ink-secondary dark:text-dark-ink-secondary text-body-sm">Done</button>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <span class="font-label text-label-sm uppercase text-light-ink-secondary dark:text-dark-ink-secondary">Surface Theme</span>
+                <div class="grid grid-cols-3 gap-xs">
+                  ${[
+                    { id: 'light', label: 'Alabaster' },
+                    { id: 'dark', label: 'Obsidian' },
+                    { id: 'manor', label: 'Manor' }
+                  ].map(t => `
+                    <button type="button" data-theme-pick="${t.id}" class="theme-pick-btn px-sm py-xs rounded-md font-label text-label-sm border text-center transition-colors ${state.theme === t.id ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-transparent' : 'bg-light-surface-well dark:bg-dark-surface-well border-light-outline dark:border-dark-outline text-light-on-surface-well dark:text-dark-on-surface-well'}">${t.label}</button>
+                  `).join('')}
+                </div>
+              </div>
+              ${isManor ? `
+                <button type="button" id="toggle-vocab-btn" class="w-full text-left px-md py-sm rounded-md bg-light-surface-well dark:bg-dark-surface-well font-body text-body-sm flex items-center justify-between">
+                  <span>Gothic Vocabulary</span>
+                  <span class="font-mono text-mono-sm text-dark-calm">${state.manorVocab !== false ? 'Vows / Devotion' : 'Standard'}</span>
+                </button>
+              ` : ''}
+              <div class="flex flex-col gap-xs">
+                <span class="font-label text-label-sm uppercase text-light-ink-secondary dark:text-dark-ink-secondary">Simulate Day State</span>
+                <button type="button" data-sim="midday" class="sim-btn text-left px-md py-xs rounded-DEFAULT hover:bg-light-surface-well dark:hover:bg-dark-surface-well text-body-sm">Mid-Day Active (Default)</button>
+                <button type="button" data-sim="complete" class="sim-btn text-left px-md py-xs rounded-DEFAULT hover:bg-light-surface-well dark:hover:bg-dark-surface-well text-body-sm">All Complete (Calm Peak)</button>
+                <button type="button" data-sim="fresh" class="sim-btn text-left px-md py-xs rounded-DEFAULT hover:bg-light-surface-well dark:hover:bg-dark-surface-well text-body-sm">Morning Fresh (0% Logged)</button>
+                <button type="button" data-sim="empty" class="sim-btn text-left px-md py-xs rounded-DEFAULT hover:bg-light-surface-well dark:hover:bg-dark-surface-well text-body-sm">Empty Onboarding State</button>
+              </div>
+              <button type="button" id="reset-seed-btn" class="w-full px-md py-sm rounded-md border border-light-outline dark:border-dark-outline text-light-primary dark:text-dark-signal font-label text-label-md text-center">
+                Reset 90-Day Mock Data
+              </button>
+            </div>
+          `;
+        }
+
+        html += `</header>`;
+
+        // 2. 14-Day Temporal Ribbon
+        const dayLetters = ['S','M','T','W','T','F','S'];
+        html += `<section aria-label="14-day temporal horizon" class="flex flex-col gap-sm">`;
+        html += `<div class="flex items-center gap-xs overflow-x-auto no-scrollbar pb-xs">`;
+        for (let offset = -13; offset <= 0; offset++) {
+          const dISO = addDays(TODAY_ISO, offset);
+          const dObj = new Date(dISO + 'T12:00:00Z');
+          const isSelected = dISO === dateISO;
+          const intensity = getDayIntensity(dISO);
+          let indicator = '';
+          if (intensity.allRest) {
+            indicator = `<span class="w-2.5 h-2.5 rounded-full border-2 border-light-calm dark:border-dark-calm"></span>`;
+          } else if (intensity.ratio >= 0.85) {
+            indicator = `<span class="w-2.5 h-2.5 rounded-full bg-light-signal dark:bg-dark-signal"></span>`;
+          } else if (intensity.ratio > 0) {
+            indicator = `<span class="w-2.5 h-2.5 rounded-full bg-light-signal/40 dark:bg-dark-signal/40"></span>`;
+          } else {
+            indicator = `<span class="w-1.5 h-1.5 rounded-full bg-light-ink-muted/50 dark:bg-dark-ink-muted/50"></span>`;
+          }
+
+          html += `
+            <button type="button" data-date="${dISO}" class="ribbon-day flex-shrink-0 w-10 py-sm rounded-md flex flex-col items-center gap-xs border transition-colors ${isSelected ? 'bg-light-surface-card dark:bg-dark-surface-card border-light-on-surface dark:border-dark-on-surface' : 'bg-transparent border-transparent hover:bg-light-surface-well dark:hover:bg-dark-surface-well'}">
+              <span class="font-label text-label-sm text-light-ink-secondary dark:text-dark-ink-secondary">${dayLetters[dObj.getUTCDay()]}</span>
+              <span class="font-mono text-mono-sm tabular-nums ${isSelected ? 'text-light-on-surface dark:text-dark-on-surface font-semibold' : 'text-light-ink-secondary dark:text-dark-ink-secondary'}">${dObj.getUTCDate()}</span>
+              ${indicator}
+            </button>
+          `;
+        }
+        html += `</div>`;
+
+        if (!isToday) {
+          html += `
+            <div class="flex items-center justify-between px-md py-sm rounded-md bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline">
+              <span class="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary">Inspecting ${formatDateEditorial(dateISO)}</span>
+              <button type="button" id="return-today-btn" class="font-label text-label-md text-light-primary dark:text-dark-signal">Return to Today</button>
+            </div>
+          `;
+        }
+        html += `</section>`;
+
+        // 3. Phase Filter & Smart Settling Toggle
+        const phases = ['All', 'Morning', 'Midday', 'Evening', 'Anytime'];
+        html += `
+          <section class="flex items-center justify-between gap-sm">
+            <div role="tablist" aria-label="Circadian windows" class="flex items-center p-xs rounded-full bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline overflow-x-auto no-scrollbar gap-xs">
+              ${phases.map(p => {
+                const active = state.phaseFilter === p;
+                return `<button type="button" role="tab" aria-selected="${active}" data-phase="${p}" class="phase-btn px-md py-xs rounded-full font-label text-label-sm whitespace-nowrap transition-colors ${active ? 'bg-light-surface-card dark:bg-dark-surface-card text-light-on-surface dark:text-dark-on-surface' : 'text-light-on-surface-well dark:text-dark-on-surface-well opacity-75 hover:opacity-100'}">${p}</button>`;
+              }).join('')}
+            </div>
+            <button type="button" id="hide-settled-btn" class="flex-shrink-0 px-md py-xs rounded-full border border-light-outline dark:border-dark-outline font-label text-label-sm text-light-ink-secondary dark:text-dark-ink-secondary hover:text-light-on-surface dark:hover:text-dark-on-surface">
+              ${state.hideSettled ? 'Show all' : 'Hide settled'}
+            </button>
+          </section>
+        `;
+
+        // 4. Empty Onboarding State
+        if (!state.habits.length) {
+          html += `
+            <section class="py-3xl px-xl rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex flex-col items-center text-center gap-md">
+              <div class="w-12 h-12 rounded-full bg-light-surface-well dark:bg-dark-surface-well flex items-center justify-center text-light-ink-secondary dark:text-dark-ink-secondary">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 5v14M5 12h14"/></svg>
+              </div>
+              <h2 class="font-display text-headline-lg">Begin your quiet cadence</h2>
+              <p class="font-body text-body-md text-light-ink-secondary dark:text-dark-ink-secondary max-w-xs">Add your first ritual, quantified practice, timed focus block, or restraint boundary.</p>
+              <a href="../composer/HabitComposer.html" class="px-xl py-md rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md">Compose First Ritual</a>
+            </section>
+          `;
+        } else {
+          // 5. Chronological Grouping
+          const windows = state.phaseFilter === 'All' ? ['Morning', 'Midday', 'Evening', 'Anytime'] : [state.phaseFilter];
+          let staggerIdx = 0;
+
+          windows.forEach(win => {
+            const winHabits = state.habits.filter(h => h.window === win);
+            if (!winHabits.length) return;
+
+            const completedCount = winHabits.filter(h => {
+              const l = state.logs[dateISO] && state.logs[dateISO][h.id];
+              return l && (l.completed || l.rest || (h.archetype === 'restraint' && l.intact && !isToday));
+            }).length;
+
+            const visibleHabits = state.hideSettled
+              ? winHabits.filter(h => {
+                  const l = state.logs[dateISO] && state.logs[dateISO][h.id];
+                  return !(l && (l.completed || l.rest));
+                })
+              : winHabits;
+
+            html += `
+              <section class="flex flex-col gap-md">
+                <div class="flex items-center justify-between border-b border-light-outline dark:border-dark-outline pb-xs">
+                  <h2 class="font-label text-label-sm uppercase tracking-wider text-light-ink-secondary dark:text-dark-ink-secondary">${win}</h2>
+                  <span class="font-mono text-mono-sm text-light-ink-secondary dark:text-dark-ink-secondary tabular-nums">${completedCount}/${winHabits.length}</span>
+                </div>
+                <div class="flex flex-col gap-md">
+            `;
+
+            if (!visibleHabits.length) {
+              html += `<p class="font-body text-body-sm text-light-ink-muted dark:text-dark-ink-muted py-sm">All ${win.toLowerCase()} rituals settled.</p>`;
+            }
+
+            visibleHabits.forEach(h => {
+              const log = ensureDayLog(dateISO, h.id);
+              const momentum = computeHabitMomentum(h, dateISO);
+              const isExpanded = state.expandedHabitId === h.id;
+              const isSettled = log.completed || log.rest;
+              const isTiming = activeTimer.habitId === h.id;
+              const delayMs = Math.min(staggerIdx * 35, 240);
+              staggerIdx++;
+
+              // Card fill for Quantified
+              let qPct = 0;
+              let overflowBonus = false;
+              if (h.archetype === 'quantified') {
+                qPct = Math.min(100, Math.round((log.value / h.target) * 100));
+                overflowBonus = log.value > h.target;
+              }
+
+              html += `
+                <article data-habit-id="${h.id}" style="animation-delay:${delayMs}ms" class="card-stagger relative overflow-hidden rounded-lg bg-light-surface-card dark:bg-dark-surface-card border ${isTiming ? 'timer-breathing border-2' : (isSettled ? 'manor-settled border-light-outline dark:border-dark-outline' : 'border-light-outline dark:border-dark-outline')} transition-opacity duration-200 ${isSettled && !isExpanded ? 'opacity-70' : 'opacity-100'}">
+                  ${h.archetype === 'quantified' ? `<div class="scrub-fill absolute inset-y-0 left-0 bg-light-signal/10 dark:bg-dark-signal/15 pointer-events-none transition-all duration-150" style="width:${qPct}%"></div>` : ''}
+
+                  <div class="relative z-10 p-xl flex flex-col gap-md">
+                    <div class="flex items-start justify-between gap-md">
+                      <div class="flex-1 min-w-0 cursor-pointer card-expand-trigger" data-id="${h.id}">
+                        <div class="flex items-center gap-sm mb-xs">
+                          <span class="font-label text-label-sm uppercase tracking-wider text-light-ink-secondary dark:text-dark-ink-secondary">${h.archetype}</span>
+                          ${log.rest ? `<span class="px-sm py-0.5 rounded-full bg-light-calm/15 dark:bg-dark-calm/20 text-light-calm dark:text-dark-calm font-label text-label-sm">${vocab('Rest Day', 'Sanctuary')}</span>` : ''}
+                          ${overflowBonus ? `<span class="px-sm py-0.5 rounded-full bg-light-signal/15 dark:bg-dark-signal/20 text-light-primary dark:text-dark-signal font-mono text-mono-sm">+Overflow</span>` : ''}
+                        </div>
+                        <h3 class="font-title text-title-sm text-light-on-surface-card dark:text-dark-on-surface-card ${log.completed && h.archetype === 'ritual' ? 'line-through decoration-light-ink-muted dark:decoration-dark-ink-muted' : ''}">${h.name}</h3>
+                        <p class="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary mt-xs">${h.cue}</p>
+                      </div>
+
+                      <!-- Archetype Tactile Control -->
+                      <div class="flex-shrink-0 flex flex-col items-end gap-xs">
+                        ${renderArchetypeControl(h, log, isTiming)}
+                        <span class="font-mono text-mono-sm text-light-ink-secondary dark:text-dark-ink-secondary tabular-nums">${momentum.toFixed(1)}</span>
+                      </div>
+                    </div>
+
+                    <!-- Quantified Direct Scrub Bar & Micro-Steppers -->
+                    ${h.archetype === 'quantified' && !log.rest ? `
+                      <div class="flex items-center justify-between gap-md pt-xs">
+                        <div class="flex-1 h-7 rounded-full bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline relative cursor-ew-resize scrub-track select-none flex items-center px-md" data-id="${h.id}">
+                          <span class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface tabular-nums pointer-events-none">${log.value} / ${h.target} ${h.unit}</span>
+                        </div>
+                        <div class="flex items-center gap-xs">
+                          <button type="button" data-id="${h.id}" data-delta="-${h.step || 1}" class="stepper-btn w-8 h-8 rounded-full bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline font-mono text-mono-md flex items-center justify-center hover:bg-light-surface dark:hover:bg-dark-surface">−</button>
+                          <button type="button" data-id="${h.id}" data-delta="${h.step || 1}" class="stepper-btn w-8 h-8 rounded-full bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline font-mono text-mono-md flex items-center justify-center hover:bg-light-surface dark:hover:bg-dark-surface">+</button>
+                        </div>
+                      </div>
+                    ` : ''}
+
+                    <!-- Timed Live Ambient Timer Panel -->
+                    ${h.archetype === 'timed' && isTiming ? `
+                      <div class="p-md rounded-md bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline flex flex-col gap-sm">
+                        <div class="flex items-center justify-between">
+                          <span class="font-label text-label-sm uppercase text-light-primary dark:text-dark-signal">Live Ambient Session</span>
+                          <span class="font-mono text-mono-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">${formatSeconds(activeTimer.remainingSec)}</span>
+                        </div>
+                        <div class="w-full h-1.5 rounded-full bg-light-surface-card dark:bg-dark-surface-card overflow-hidden">
+                          <div class="h-full bg-light-signal dark:bg-dark-signal transition-all duration-300" style="width:${Math.round(((activeTimer.totalSec - activeTimer.remainingSec) / activeTimer.totalSec) * 100)}%"></div>
+                        </div>
+                        <div class="flex items-center justify-end gap-sm pt-xs">
+                          <button type="button" id="timer-pause-btn" class="px-md py-xs rounded-full bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline font-label text-label-sm">${activeTimer.running ? 'Pause' : 'Resume'}</button>
+                          <button type="button" id="timer-finish-btn" data-id="${h.id}" class="px-md py-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm">Finish Session</button>
+                        </div>
+                      </div>
+                    ` : ''}
+
+                    <!-- Restraint Slip Trigger Reflection -->
+                    ${h.archetype === 'restraint' && log.slipped ? `
+                      <div class="p-md rounded-md bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline flex flex-col gap-sm">
+                        <span class="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary">Gentle slip logged — what triggered it?</span>
+                        <div class="flex flex-wrap gap-xs">
+                          ${['Stress', 'Social', 'Fatigue', 'Autopilot'].map(tr => `
+                            <button type="button" data-id="${h.id}" data-trigger="${tr}" class="trigger-btn px-md py-xs rounded-full font-label text-label-sm border ${log.trigger === tr ? 'bg-light-caution/20 dark:bg-dark-caution/20 border-light-caution dark:border-dark-caution text-light-on-surface dark:text-dark-on-surface' : 'border-light-outline dark:border-dark-outline text-light-ink-secondary dark:text-dark-ink-secondary'}">${tr}</button>
+                          `).join('')}
+                        </div>
+                      </div>
+                    ` : ''}
+
+                    <!-- Inline Expansion Details -->
+                    ${isExpanded ? renderExpansionPanel(h, log, dateISO, momentum) : ''}
+                  </div>
+                </article>
+              `;
+            });
+
+            html += `</div></section>`;
+          });
+        }
+
+        app.innerHTML = html;
+        bindEvents(dateISO);
+      }
+
+      function renderArchetypeControl(h, log, isTiming) {
+        if (log.rest) {
+          return `<span class="w-9 h-9 rounded-full border-2 border-light-calm dark:border-dark-calm flex items-center justify-center" title="Rest Day"></span>`;
+        }
+        if (h.archetype === 'ritual') {
+          if (log.completed) {
+            return `
+              <button type="button" data-id="${h.id}" class="ritual-toggle-btn w-10 h-10 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center transition-transform active:scale-95" aria-label="Undo ${h.name}">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+              </button>
+            `;
+          }
+          return `
+            <button type="button" data-id="${h.id}" class="ritual-hold-btn relative w-10 h-10 rounded-full border border-light-outline dark:border-dark-outline bg-light-surface-well dark:bg-dark-surface-well flex items-center justify-center overflow-hidden transition-transform active:scale-90" title="Hold 450ms or tap to complete" aria-label="Complete ${h.name}">
+              <span class="hold-fill absolute inset-0 rounded-full bg-light-signal/25 dark:bg-dark-signal/30 scale-0 transition-transform duration-[450ms] ease-out pointer-events-none"></span>
+              <span class="w-2.5 h-2.5 rounded-full border border-light-ink-secondary dark:border-dark-ink-secondary"></span>
+            </button>
+          `;
+        }
+        if (h.archetype === 'quantified') {
+          return `<span class="font-mono text-mono-sm text-light-primary dark:text-dark-signal tabular-nums">${Math.min(999, Math.round((log.value / h.target) * 100))}%</span>`;
+        }
+        if (h.archetype === 'timed') {
+          if (log.completed) {
+            return `
+              <button type="button" data-id="${h.id}" class="timed-reset-btn px-md py-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-mono text-mono-sm">${h.target}m ✓</button>
+            `;
+          }
+          return `
+            <button type="button" data-id="${h.id}" class="timed-start-btn inline-flex items-center gap-xs px-md py-xs rounded-full bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline font-mono text-mono-sm hover:border-light-primary dark:hover:border-dark-signal">
+              ${isTiming ? 'Active' : `${h.target}m ▶`}
+            </button>
+          `;
+        }
+        if (h.archetype === 'restraint') {
+          if (log.completed) {
+            return `<button type="button" data-id="${h.id}" class="restraint-affirm-btn px-md py-xs rounded-full bg-light-calm/15 dark:bg-dark-calm/20 text-light-calm dark:text-dark-calm font-label text-label-sm">Affirmed ✓</button>`;
+          }
+          if (log.slipped) {
+            return `<button type="button" data-id="${h.id}" class="restraint-affirm-btn px-md py-xs rounded-full bg-light-caution/15 dark:bg-dark-caution/20 text-light-caution dark:text-dark-caution font-label text-label-sm">Slip logged</button>`;
+          }
+          return `
+            <div class="flex items-center gap-xs">
+              <button type="button" data-id="${h.id}" class="restraint-affirm-btn px-sm py-xs rounded-full bg-light-calm/15 dark:bg-dark-calm/20 text-light-calm dark:text-dark-calm font-label text-label-sm">Intact</button>
+              <button type="button" data-id="${h.id}" class="restraint-slip-btn px-sm py-xs rounded-full bg-light-surface-well dark:bg-dark-surface-well text-light-on-surface-well dark:text-dark-on-surface-well font-label text-label-sm">Slip</button>
+            </div>
+          `;
+        }
+        return '';
+      }
+
+      function renderExpansionPanel(h, log, dateISO, momentum) {
+        // 14-day spark dots
+        let dots = '';
+        for (let i = -13; i <= 0; i++) {
+          const d = addDays(dateISO, i);
+          const l = state.logs[d] && state.logs[d][h.id];
+          let cls = 'bg-light-surface-well dark:bg-dark-surface-well';
+          if (l && l.rest) cls = 'border border-light-calm dark:border-dark-calm bg-transparent';
+          else if (l && (l.completed || (h.archetype === 'restraint' && l.intact))) cls = 'bg-light-signal dark:bg-dark-signal';
+          else if (l && l.value > 0) cls = 'bg-light-signal/40 dark:bg-dark-signal/40';
+          dots += `<span class="w-2.5 h-2.5 rounded-full ${cls}" title="${d}"></span>`;
+        }
+
+        return `
+          <div class="pt-md border-t border-light-outline dark:border-dark-outline flex flex-col gap-md">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-xs">${dots}</div>
+              <span class="font-mono text-mono-sm text-light-ink-secondary dark:text-dark-ink-secondary tabular-nums">Best ${h.bestVelocity.toFixed(1)}</span>
+            </div>
+
+            <div class="flex items-center justify-between gap-sm">
+              <span class="font-label text-label-sm text-light-ink-secondary dark:text-dark-ink-secondary">Perceived Friction</span>
+              <div class="flex items-center gap-xs">
+                ${['Flow', 'Steady', 'Heavy'].map(f => `
+                  <button type="button" data-id="${h.id}" data-friction="${f}" class="friction-btn px-md py-xs rounded-full font-label text-label-sm border transition-colors ${log.friction === f ? 'bg-light-on-surface dark:bg-dark-on-surface text-light-surface dark:text-dark-surface border-transparent' : 'border-light-outline dark:border-dark-outline text-light-ink-secondary dark:text-dark-ink-secondary'}">${f}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <input type="text" data-id="${h.id}" value="${(log.note || '').replace(/"/g, '&quot;')}" placeholder="Add a quiet reflection note..." class="note-input w-full px-md py-sm rounded-md bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline font-body text-body-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-ink-muted dark:placeholder:text-dark-ink-muted focus:outline-none focus:border-light-primary dark:focus:border-dark-signal" />
+
+            <div class="flex items-center justify-between">
+              <button type="button" data-id="${h.id}" class="rest-toggle-btn font-label text-label-sm ${log.rest ? 'text-light-calm dark:text-dark-calm' : 'text-light-ink-secondary dark:text-dark-ink-secondary'} hover:underline">
+                ${log.rest ? 'Remove Rest Day' : 'Mark as Rest Day (freeze momentum)'}
+              </button>
+              <span class="font-mono text-mono-sm text-light-ink-muted dark:text-dark-ink-muted tabular-nums">${momentum.toFixed(1)}%</span>
+            </div>
+          </div>
+        `;
+      }
+
+      function formatSeconds(sec) {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function bindEvents(dateISO) {
+        document.getElementById('momentum-ring-btn')?.addEventListener('click', () => {
+          showMomentumPopover = !showMomentumPopover;
+          showDemoPopover = false;
+          render();
+        });
+        document.getElementById('close-momentum-popover')?.addEventListener('click', () => {
+          showMomentumPopover = false;
+          render();
+        });
+        document.getElementById('demo-toggle-btn')?.addEventListener('click', () => {
+          showDemoPopover = !showDemoPopover;
+          showMomentumPopover = false;
+          render();
+        });
+        document.getElementById('close-demo-popover')?.addEventListener('click', () => {
+          showDemoPopover = false;
+          render();
+        });
+        document.querySelectorAll('.theme-pick-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.theme = btn.getAttribute('data-theme-pick');
+            saveState();
+            render();
+          });
+        });
+        document.getElementById('toggle-vocab-btn')?.addEventListener('click', () => {
+          state.manorVocab = state.manorVocab === false ? true : false;
+          saveState();
+          render();
+        });
+        document.getElementById('reset-seed-btn')?.addEventListener('click', () => {
+          state = createSeedData();
+          showDemoPopover = false;
+          saveState();
+          render();
+        });
+        document.querySelectorAll('.sim-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const mode = btn.getAttribute('data-sim');
+            if (mode === 'empty') {
+              state.habits = [];
+            } else {
+              if (!state.habits.length) state = createSeedData();
+              state.habits.forEach(h => {
+                const l = ensureDayLog(TODAY_ISO, h.id);
+                if (mode === 'complete') {
+                  l.completed = true;
+                  l.rest = false;
+                  l.slipped = false;
+                  l.value = h.target;
+                  l.friction = 'Flow';
+                } else if (mode === 'fresh') {
+                  l.completed = false;
+                  l.rest = false;
+                  l.slipped = false;
+                  l.intact = h.archetype === 'restraint';
+                  l.value = 0;
+                  l.friction = null;
+                } else {
+                  state = createSeedData();
+                }
+              });
+            }
+            showDemoPopover = false;
+            saveState();
+            render();
+          });
+        });
+
+        document.querySelectorAll('.ribbon-day').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.selectedDate = btn.getAttribute('data-date');
+            saveState();
+            render();
+          });
+        });
+        document.getElementById('return-today-btn')?.addEventListener('click', () => {
+          state.selectedDate = TODAY_ISO;
+          saveState();
+          render();
+        });
+
+        document.querySelectorAll('.phase-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.phaseFilter = btn.getAttribute('data-phase');
+            saveState();
+            render();
+          });
+        });
+        document.getElementById('hide-settled-btn')?.addEventListener('click', () => {
+          state.hideSettled = !state.hideSettled;
+          saveState();
+          render();
+        });
+
+        document.querySelectorAll('.card-expand-trigger').forEach(el => {
+          el.addEventListener('click', () => {
+            const id = el.getAttribute('data-id');
+            state.expandedHabitId = state.expandedHabitId === id ? null : id;
+            render();
+          });
+        });
+
+        // Ritual Hold-to-Complete (450ms) + single click fallback
+        document.querySelectorAll('.ritual-hold-btn').forEach(btn => {
+          const id = btn.getAttribute('data-id');
+          const fill = btn.querySelector('.hold-fill');
+          let held = false;
+          const startHold = () => {
+            held = false;
+            if (fill) fill.style.transform = 'scale(1)';
+            holdTimers[id] = setTimeout(() => {
+              held = true;
+              const l = ensureDayLog(dateISO, id);
+              l.completed = true;
+              l.value = 1;
+              l.rest = false;
+              saveState();
+              render();
+            }, 420);
+          };
+          const cancelHold = () => {
+            clearTimeout(holdTimers[id]);
+            if (fill && !held) fill.style.transform = 'scale(0)';
+          };
+          btn.addEventListener('pointerdown', startHold);
+          btn.addEventListener('pointerup', cancelHold);
+          btn.addEventListener('pointerleave', cancelHold);
+          btn.addEventListener('click', () => {
+            if (!held) {
+              const l = ensureDayLog(dateISO, id);
+              l.completed = true;
+              l.value = 1;
+              l.rest = false;
+              saveState();
+              render();
+            }
+          });
+        });
+
+        document.querySelectorAll('.ritual-toggle-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-id');
+            const l = ensureDayLog(dateISO, id);
+            l.completed = false;
+            l.value = 0;
+            saveState();
+            render();
+          });
+        });
+
+        // Quantified Steppers & Direct Scrub
+        document.querySelectorAll('.stepper-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-id');
+            const delta = parseFloat(btn.getAttribute('data-delta'));
+            const h = state.habits.find(x => x.id === id);
+            const l = ensureDayLog(dateISO, id);
+            l.value = Math.max(0, Number((l.value + delta).toFixed(2)));
+            l.completed = l.value >= h.target;
+            saveState();
+            render();
+          });
+        });
+
+        document.querySelectorAll('.scrub-track').forEach(track => {
+          const id = track.getAttribute('data-id');
+          const h = state.habits.find(x => x.id === id);
+          let dragging = false;
+          const updateFromEvent = (e) => {
+            const rect = track.getBoundingClientRect();
+            const ratio = Math.max(0, Math.min(1.2, (e.clientX - rect.left) / rect.width));
+            const step = h.step || 1;
+            const raw = ratio * h.target;
+            const snapped = Math.round(raw / step) * step;
+            const l = ensureDayLog(dateISO, id);
+            l.value = Number(snapped.toFixed(2));
+            l.completed = l.value >= h.target;
+            saveState();
+            render();
+          };
+          track.addEventListener('pointerdown', (e) => { dragging = true; updateFromEvent(e); });
+          window.addEventListener('pointermove', (e) => { if (dragging) updateFromEvent(e); });
+          window.addEventListener('pointerup', () => { dragging = false; });
+        });
+
+        // Timed Ambient Timer
+        document.querySelectorAll('.timed-start-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-id');
+            const h = state.habits.find(x => x.id === id);
+            clearInterval(activeTimer.intervalId);
+            activeTimer = {
+              habitId: id,
+              totalSec: h.target * 60,
+              remainingSec: h.target * 60,
+              running: true,
+              intervalId: setInterval(() => {
+                if (activeTimer.running && activeTimer.remainingSec > 0) {
+                  activeTimer.remainingSec--;
+                  render();
+                }
+              }, 1000)
+            };
+            render();
+          });
+        });
+        document.getElementById('timer-pause-btn')?.addEventListener('click', () => {
+          activeTimer.running = !activeTimer.running;
+          render();
+        });
+        document.getElementById('timer-finish-btn')?.addEventListener('click', (e) => {
+          const id = e.currentTarget.getAttribute('data-id');
+          const h = state.habits.find(x => x.id === id);
+          clearInterval(activeTimer.intervalId);
+          activeTimer = { habitId: null, remainingSec: 0, totalSec: 0, running: false, intervalId: null };
+          const l = ensureDayLog(dateISO, id);
+          l.completed = true;
+          l.value = h.target;
+          saveState();
+          render();
+        });
+        document.querySelectorAll('.timed-reset-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-id');
+            const l = ensureDayLog(dateISO, id);
+            l.completed = false;
+            l.value = 0;
+            saveState();
+            render();
+          });
+        });
+
+        // Restraint Affirm & Slip
+        document.querySelectorAll('.restraint-affirm-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-id');
+            const l = ensureDayLog(dateISO, id);
+            l.completed = !l.completed;
+            l.slipped = false;
+            l.intact = true;
+            saveState();
+            render();
+          });
+        });
+        document.querySelectorAll('.restraint-slip-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-id');
+            const l = ensureDayLog(dateISO, id);
+            l.slipped = true;
+            l.completed = false;
+            l.intact = false;
+            saveState();
+            render();
+          });
+        });
+        document.querySelectorAll('.trigger-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-id');
+            const tr = btn.getAttribute('data-trigger');
+            const l = ensureDayLog(dateISO, id);
+            l.trigger = tr;
+            saveState();
+            render();
+          });
+        });
+
+        // Friction, Note, Rest Day
+        document.querySelectorAll('.friction-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-id');
+            const f = btn.getAttribute('data-friction');
+            const l = ensureDayLog(dateISO, id);
+            l.friction = l.friction === f ? null : f;
+            saveState();
+            render();
+          });
+        });
+        document.querySelectorAll('.note-input').forEach(inp => {
+          inp.addEventListener('change', () => {
+            const id = inp.getAttribute('data-id');
+            const l = ensureDayLog(dateISO, id);
+            l.note = inp.value;
+            saveState();
+          });
+        });
+        document.querySelectorAll('.rest-toggle-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-id');
+            const l = ensureDayLog(dateISO, id);
+            l.rest = !l.rest;
+            if (l.rest) l.completed = false;
+            saveState();
+            render();
+          });
+        });
+      }
+
+      render();
+    })();
+  </script>
+
+
+</body></html>

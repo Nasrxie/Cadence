@@ -136,7 +136,7 @@ export const JournalView: React.FC = () => {
             />
             <span>{themeMeta.shortName}</span>
           </button>
-          <span className="font-mono text-mono-sm text-light-ink-secondary dark:text-dark-ink-secondary tabular-nums">
+          <span className="font-mono text-mono-sm text-light-ink-secondary dark:text-dark-ink-secondary tabular-nums whitespace-nowrap">
             {archiveEntries.length} entries
           </span>
         </div>
