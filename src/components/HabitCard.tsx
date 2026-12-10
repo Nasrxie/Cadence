@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, Pause, Play, Shield, X } from 'lucide-react';
 import { DayLog, FrictionLevel, Habit, SlipTrigger } from '../types/cadence';
+import { useAuth } from '../context/AuthContext';
 import { useCadence } from '../context/CadenceContext';
 import { addDays, formatSeconds } from '../engine/dateUtils';
 import {
@@ -22,6 +23,7 @@ const FRICTIONS: FrictionLevel[] = ['Flow', 'Steady', 'Heavy'];
 const TRIGGERS: SlipTrigger[] = ['Stress', 'Social', 'Fatigue', 'Autopilot'];
 
 export const HabitCard: React.FC<HabitCardProps> = ({ habit, log, dateISO, index }) => {
+  const { user } = useAuth();
   const {
     state,
     todayISO,
@@ -328,7 +330,6 @@ export const HabitCard: React.FC<HabitCardProps> = ({ habit, log, dateISO, index
 
   return (
     <motion.article
-      layout
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: isSettled && !isExpanded ? 0.72 : 1, y: 0 }}
       exit={{ opacity: 0, y: -6 }}
@@ -426,6 +427,9 @@ export const HabitCard: React.FC<HabitCardProps> = ({ habit, log, dateISO, index
                 if (draggingRef.current) updateQuantifiedFromClientX(e.clientX);
               }}
               onPointerUp={() => {
+                draggingRef.current = false;
+              }}
+              onPointerCancel={() => {
                 draggingRef.current = false;
               }}
               className="flex-1 min-w-0 h-7 rounded-full bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline relative cursor-ew-resize select-none flex items-center px-md touch-none"
@@ -645,17 +649,19 @@ export const HabitCard: React.FC<HabitCardProps> = ({ habit, log, dateISO, index
                     placeholder="Add a quiet reflection note..."
                     className="flex-1 min-w-0 px-md py-sm rounded-md bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline font-body text-body-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-ink-muted dark:placeholder:text-dark-ink-muted focus:outline-none focus:border-light-primary dark:focus:border-dark-signal"
                   />
-                  <VisibilityPill
-                    compact
-                    isPublic={Boolean(log.notePublic)}
-                    labelPrefix="Reflection note"
-                    onChange={(nextPublic) =>
-                      updateLog(dateISO, habit.id, (prev) => ({
-                        ...prev,
-                        notePublic: nextPublic,
-                      }))
-                    }
-                  />
+                  {Boolean(user) && (
+                    <VisibilityPill
+                      compact
+                      isPublic={Boolean(log.notePublic)}
+                      labelPrefix="Reflection note"
+                      onChange={(nextPublic) =>
+                        updateLog(dateISO, habit.id, (prev) => ({
+                          ...prev,
+                          notePublic: nextPublic,
+                        }))
+                      }
+                    />
+                  )}
                 </div>
 
                 <div className="flex items-center justify-between gap-sm flex-wrap">
@@ -671,12 +677,14 @@ export const HabitCard: React.FC<HabitCardProps> = ({ habit, log, dateISO, index
                     {log.rest ? 'Remove Rest Day' : 'Mark as Rest Day (freeze momentum)'}
                   </button>
                   <div className="flex items-center gap-sm">
-                    <VisibilityPill
-                      compact
-                      isPublic={Boolean(habit.isPublic)}
-                      labelPrefix="Ritual"
-                      onChange={() => toggleHabitPublic(habit.id)}
-                    />
+                    {Boolean(user) && (
+                      <VisibilityPill
+                        compact
+                        isPublic={Boolean(habit.isPublic)}
+                        labelPrefix="Ritual"
+                        onChange={() => toggleHabitPublic(habit.id)}
+                      />
+                    )}
                     <span className="font-mono text-mono-sm text-light-ink-muted dark:text-dark-ink-muted tabular-nums">
                       {momentum.toFixed(1)}%
                     </span>

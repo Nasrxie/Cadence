@@ -208,7 +208,7 @@ export const PartnerProfileModal: React.FC<PartnerProfileModalProps> = ({
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+          exit={{ opacity: 0, pointerEvents: 'none' }}
           onClick={onClose}
           className="fixed inset-0 z-[70] bg-light-on-surface/35 dark:bg-dark-surface/70 backdrop-blur-sm flex items-end sm:items-center justify-center pt-[max(16px,env(safe-area-inset-top,16px))] px-0 sm:p-lg"
         >

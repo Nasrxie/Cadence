@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ChevronLeft } from 'lucide-react';
 import { Archetype, CircadianWindow, Habit } from '../types/cadence';
+import { useAuth } from '../context/AuthContext';
 import { useCadence } from '../context/CadenceContext';
 import { ManorBackdrop } from './ManorBackdrop';
 import { VisibilityPill } from './VisibilityPill';
@@ -28,6 +29,7 @@ export const ComposerModal: React.FC<ComposerModalProps> = ({
   editingHabit,
   onClose,
 }) => {
+  const { user } = useAuth();
   const { state, saveHabit } = useCadence();
   const isManor = state.theme === 'manor';
 
@@ -119,8 +121,8 @@ export const ComposerModal: React.FC<ComposerModalProps> = ({
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 bg-light-surface dark:bg-dark-surface overflow-y-auto"
+          exit={{ opacity: 0, pointerEvents: 'none' }}
+          className="fixed inset-0 z-[75] bg-light-surface dark:bg-dark-surface overflow-y-auto pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)]"
         >
           {isManor && <ManorBackdrop opacityClass="opacity-[0.22]" />}
           <motion.form
@@ -345,21 +347,23 @@ export const ComposerModal: React.FC<ComposerModalProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-md p-lg rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline">
-                <div className="flex flex-col">
-                  <span className="font-title text-title-sm">Partner Visibility</span>
-                  <span className="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary">
-                    {isPublic
-                      ? 'Friends can see this ritual & live progress'
-                      : 'Private to you only'}
-                  </span>
+              {Boolean(user) && (
+                <div className="flex items-center justify-between gap-md p-lg rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline">
+                  <div className="flex flex-col">
+                    <span className="font-title text-title-sm">Partner Visibility</span>
+                    <span className="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary">
+                      {isPublic
+                        ? 'Friends can see this ritual & live progress'
+                        : 'Private to you only'}
+                    </span>
+                  </div>
+                  <VisibilityPill
+                    isPublic={isPublic}
+                    onChange={setIsPublic}
+                    labelPrefix="Ritual"
+                  />
                 </div>
-                <VisibilityPill
-                  isPublic={isPublic}
-                  onChange={setIsPublic}
-                  labelPrefix="Ritual"
-                />
-              </div>
+              )}
 
               <div className="flex items-center justify-between gap-md p-lg rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex-wrap">
                 <div className="flex flex-col">

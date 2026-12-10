@@ -1,5 +1,4 @@
-import React, { useId } from 'react';
-import { motion } from 'motion/react';
+import React from 'react';
 import { Globe, Lock } from 'lucide-react';
 import { triggerPulseHaptic } from '../lib/haptics';
 
@@ -16,8 +15,6 @@ export const VisibilityPill: React.FC<VisibilityPillProps> = ({
   compact = false,
   labelPrefix,
 }) => {
-  const pillId = useId();
-
   const handleSelect = (next: boolean) => {
     if (next === isPublic) return;
     triggerPulseHaptic('send').catch(() => {});
@@ -39,23 +36,16 @@ export const VisibilityPill: React.FC<VisibilityPillProps> = ({
           handleSelect(false);
         }}
         aria-pressed={!isPublic}
-        className={`relative inline-flex items-center gap-1 rounded-full font-label transition-colors ${
+        className={`inline-flex items-center gap-1 rounded-full font-label transition-all duration-150 ${
           compact ? 'px-sm py-[3px] text-[11px] leading-[14px]' : 'px-md py-xs text-label-sm'
         } ${
           !isPublic
-            ? 'text-light-on-surface dark:text-dark-on-surface'
-            : 'text-light-ink-muted dark:text-dark-ink-muted hover:text-light-on-surface dark:hover:text-dark-on-surface'
+            ? 'bg-light-surface-card dark:bg-dark-surface-card text-light-on-surface dark:text-dark-on-surface shadow-xs border border-light-outline/60 dark:border-dark-outline/60'
+            : 'text-light-ink-muted dark:text-dark-ink-muted hover:text-light-on-surface dark:hover:text-dark-on-surface border border-transparent'
         }`}
       >
-        {!isPublic && (
-          <motion.span
-            layoutId={`vis-pill-${pillId}`}
-            transition={{ type: 'spring', stiffness: 480, damping: 34 }}
-            className="absolute inset-0 rounded-full bg-light-surface-card dark:bg-dark-surface-card shadow-xs border border-light-outline/60 dark:border-dark-outline/60"
-          />
-        )}
-        <Lock className="w-3 h-3 relative z-10 flex-shrink-0" />
-        <span className="relative z-10">Private</span>
+        <Lock className="w-3 h-3 flex-shrink-0" />
+        <span>Private</span>
       </button>
 
       <button
@@ -65,23 +55,16 @@ export const VisibilityPill: React.FC<VisibilityPillProps> = ({
           handleSelect(true);
         }}
         aria-pressed={isPublic}
-        className={`relative inline-flex items-center gap-1 rounded-full font-label transition-colors ${
+        className={`inline-flex items-center gap-1 rounded-full font-label transition-all duration-150 ${
           compact ? 'px-sm py-[3px] text-[11px] leading-[14px]' : 'px-md py-xs text-label-sm'
         } ${
           isPublic
-            ? 'text-light-calm dark:text-dark-calm'
-            : 'text-light-ink-muted dark:text-dark-ink-muted hover:text-light-on-surface dark:hover:text-dark-on-surface'
+            ? 'bg-light-surface-card dark:bg-dark-surface-card text-light-calm dark:text-dark-calm shadow-xs border border-light-calm/35 dark:border-dark-calm/35'
+            : 'text-light-ink-muted dark:text-dark-ink-muted hover:text-light-on-surface dark:hover:text-dark-on-surface border border-transparent'
         }`}
       >
-        {isPublic && (
-          <motion.span
-            layoutId={`vis-pill-${pillId}`}
-            transition={{ type: 'spring', stiffness: 480, damping: 34 }}
-            className="absolute inset-0 rounded-full bg-light-surface-card dark:bg-dark-surface-card shadow-xs border border-light-calm/35 dark:border-dark-calm/35"
-          />
-        )}
-        <Globe className="w-3 h-3 relative z-10 flex-shrink-0" />
-        <span className="relative z-10">Public</span>
+        <Globe className="w-3 h-3 flex-shrink-0" />
+        <span>Public</span>
       </button>
     </div>
   );

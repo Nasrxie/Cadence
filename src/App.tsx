@@ -6,6 +6,7 @@ import { AppView, Habit } from './types/cadence';
 import { CadenceProvider, useCadence } from './context/CadenceContext';
 import { AuthProvider } from './context/AuthContext';
 import { PeerProvider, usePeers } from './context/PeerContext';
+import { readPendingSync } from './lib/syncEngine';
 import { TodayView } from './components/TodayView';
 import { getThemeMeta } from './engine/themes';
 import { DynamicsView } from './components/DynamicsView';
@@ -88,10 +89,15 @@ const CadenceShell: React.FC = () => {
 
   // Re-sync cloud & peer pulses immediately when returning from Android/browser background
   useEffect(() => {
+    const syncOnResume = () => {
+      refreshPeers().catch(() => {});
+      if (readPendingSync().dirtyAll) {
+        forceSyncNow().catch(() => {});
+      }
+    };
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
-        refreshPeers().catch(() => {});
-        forceSyncNow().catch(() => {});
+        syncOnResume();
       }
     };
     document.addEventListener('visibilitychange', onVisible);
@@ -100,8 +106,7 @@ const CadenceShell: React.FC = () => {
     if (Capacitor.isNativePlatform()) {
       capHandle = CapacitorApp.addListener('appStateChange', ({ isActive }) => {
         if (isActive) {
-          refreshPeers().catch(() => {});
-          forceSyncNow().catch(() => {});
+          syncOnResume();
         }
       });
     }

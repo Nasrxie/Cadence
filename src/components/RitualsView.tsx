@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Archive, Edit3, Globe, X } from 'lucide-react';
 import { Archetype, CircadianWindow, Habit } from '../types/cadence';
+import { useAuth } from '../context/AuthContext';
 import { useCadence } from '../context/CadenceContext';
 import { VisibilityPill } from './VisibilityPill';
 import { addDays } from '../engine/dateUtils';
@@ -51,6 +52,7 @@ function Sparkline({ pts, width = 84, height = 24 }: { pts: number[]; width?: nu
 }
 
 export const RitualsView: React.FC<RitualsViewProps> = ({ onEditHabit, onOpenComposer }) => {
+  const { user } = useAuth();
   const {
     state,
     todayISO,
@@ -170,7 +172,6 @@ export const RitualsView: React.FC<RitualsViewProps> = ({ onEditHabit, onOpenCom
             return (
               <motion.article
                 key={h.id}
-                layout
                 whileHover={{ y: -1 }}
                 role="button"
                 tabIndex={0}
@@ -192,7 +193,7 @@ export const RitualsView: React.FC<RitualsViewProps> = ({ onEditHabit, onOpenCom
                     <span className="font-label text-label-sm text-light-ink-secondary dark:text-dark-ink-secondary">
                       {h.window}
                     </span>
-                    {h.isPublic && (
+                    {Boolean(user) && h.isPublic && (
                       <span className="inline-flex items-center gap-1 px-sm py-0.5 rounded-full bg-light-calm/10 dark:bg-dark-calm/15 font-label text-[10px] text-light-calm dark:text-dark-calm">
                         <Globe className="w-2.5 h-2.5" />
                         Public
@@ -224,9 +225,9 @@ export const RitualsView: React.FC<RitualsViewProps> = ({ onEditHabit, onOpenCom
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
+                exit={{ opacity: 0, pointerEvents: 'none' }}
                 onClick={() => setInspectedId(null)}
-                className="fixed inset-0 z-[70] bg-light-on-surface/35 dark:bg-dark-surface/70 backdrop-blur-sm flex items-end sm:items-center justify-center pt-[max(16px,env(safe-area-inset-top,16px))] px-0 sm:p-lg"
+                className="fixed inset-0 z-[65] bg-light-on-surface/35 dark:bg-dark-surface/70 backdrop-blur-sm flex items-end sm:items-center justify-center pt-[max(16px,env(safe-area-inset-top,16px))] px-0 sm:p-lg"
               >
                 <motion.div
                   initial={{ y: 40, opacity: 0 }}
@@ -256,24 +257,26 @@ export const RitualsView: React.FC<RitualsViewProps> = ({ onEditHabit, onOpenCom
                 </button>
               </div>
 
-              <div className="flex items-center justify-between gap-md px-lg py-md rounded-md bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline">
-                <div className="flex flex-col">
-                  <span className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">
-                    Partner Visibility
-                  </span>
-                  <span className="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary">
-                    {inspectedHabit.isPublic
-                      ? 'Visible on your partner profile'
-                      : 'Private to you only'}
-                  </span>
+              {Boolean(user) && (
+                <div className="flex items-center justify-between gap-md px-lg py-md rounded-md bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline">
+                  <div className="flex flex-col">
+                    <span className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">
+                      Partner Visibility
+                    </span>
+                    <span className="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary">
+                      {inspectedHabit.isPublic
+                        ? 'Visible on your partner profile'
+                        : 'Private to you only'}
+                    </span>
+                  </div>
+                  <VisibilityPill
+                    compact
+                    isPublic={Boolean(inspectedHabit.isPublic)}
+                    labelPrefix="Ritual"
+                    onChange={() => toggleHabitPublic(inspectedHabit.id)}
+                  />
                 </div>
-                <VisibilityPill
-                  compact
-                  isPublic={Boolean(inspectedHabit.isPublic)}
-                  labelPrefix="Ritual"
-                  onChange={() => toggleHabitPublic(inspectedHabit.id)}
-                />
-              </div>
+              )}
 
               {(() => {
                 const pts = get30DaySparkline(inspectedHabit, state.logs, todayISO);
