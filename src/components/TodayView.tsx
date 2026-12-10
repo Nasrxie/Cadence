@@ -22,6 +22,7 @@ import { HabitCard } from './HabitCard';
 import { ThemePicker } from './ThemePicker';
 import { CloudSyncSection } from './CloudSyncSection';
 import { PartnerHeaderRing } from './PartnerHeaderRing';
+import { PartnerProfileModal } from './PartnerProfileModal';
 import { getThemeMeta } from '../engine/themes';
 
 interface TodayViewProps {
@@ -65,7 +66,7 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer, onOpenPeer
 
   const [showMomentumPopover, setShowMomentumPopover] = useState(false);
   const [showStudioPopover, setShowStudioPopover] = useState(false);
-  const [showPartnerPopover, setShowPartnerPopover] = useState(false);
+  const [profilePeerId, setProfilePeerId] = useState<string | null>(null);
   const [inviteSubmitting, setInviteSubmitting] = useState(false);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const ribbonRef = useRef<HTMLDivElement | null>(null);
@@ -134,7 +135,6 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer, onOpenPeer
             onClick={() => {
               setShowStudioPopover((v) => !v);
               setShowMomentumPopover(false);
-              setShowPartnerPopover(false);
             }}
             className="inline-flex items-center gap-xs px-sm sm:px-md py-xs rounded-full bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline font-label text-label-sm text-light-on-surface-well dark:text-dark-on-surface-well transition-colors hover:border-light-ink-muted dark:hover:border-dark-ink-muted"
           >
@@ -153,15 +153,11 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer, onOpenPeer
           </button>
 
           <PartnerHeaderRing
-            open={showPartnerPopover}
-            onToggleOpen={() => {
-              setShowPartnerPopover((v) => !v);
+            onOpenProfile={(peerId) => {
               setShowStudioPopover(false);
               setShowMomentumPopover(false);
+              setProfilePeerId(peerId);
             }}
-            onClose={() => setShowPartnerPopover(false)}
-            onOpenPeers={onOpenPeers}
-            onFlashNotice={flashNotice}
           />
 
           <button
@@ -169,7 +165,6 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer, onOpenPeer
             onClick={() => {
               setShowMomentumPopover((v) => !v);
               setShowStudioPopover(false);
-              setShowPartnerPopover(false);
             }}
             aria-label={`Composite ${useManorVocab ? 'Devotion' : 'Momentum'} Score`}
             className="flex items-center gap-xs sm:gap-sm px-sm sm:px-md py-xs rounded-full bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline hover:border-light-ink-muted dark:hover:border-dark-ink-muted transition-colors"
@@ -811,6 +806,13 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer, onOpenPeer
           })}
         </div>
       )}
+      <PartnerProfileModal
+        open={Boolean(profilePeerId)}
+        initialPeerId={profilePeerId}
+        onClose={() => setProfilePeerId(null)}
+        onOpenPeers={onOpenPeers}
+        onFlashNotice={flashNotice}
+      />
     </div>
   );
 };

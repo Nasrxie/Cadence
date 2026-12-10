@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Plus, Search, Trash2 } from 'lucide-react';
+import { Plus, Search, Trash2, Globe } from 'lucide-react';
 import { JournalEntry, JournalMood } from '../types/cadence';
 import { useCadence } from '../context/CadenceContext';
 import {
@@ -11,6 +11,7 @@ import {
 import { getDayIntensity } from '../engine/momentum';
 import { getThemeMeta } from '../engine/themes';
 import { ThemePicker } from './ThemePicker';
+import { VisibilityPill } from './VisibilityPill';
 
 const MOODS: JournalMood[] = ['Grounded', 'Clear', 'Quiet', 'Restless', 'Tired'];
 
@@ -221,13 +222,26 @@ export const JournalView: React.FC = () => {
             </h2>
           </div>
 
-          {activeHabits.length > 0 && (
-            <div className="px-md py-xs rounded-full bg-light-surface-well dark:bg-dark-surface-well font-mono text-mono-sm tabular-nums text-light-ink-secondary dark:text-dark-ink-secondary">
-              {dayIntensity.allRest
-                ? 'Rest Shield'
-                : `${dayIntensity.completed}/${dayIntensity.total} settled`}
-            </div>
-          )}
+          <div className="flex items-center gap-sm flex-wrap">
+            <VisibilityPill
+              compact
+              isPublic={Boolean(currentEntry.isPublic)}
+              labelPrefix="Note"
+              onChange={(nextPublic) =>
+                saveJournalEntry(activeKey, {
+                  date: activeDate,
+                  isPublic: nextPublic,
+                })
+              }
+            />
+            {activeHabits.length > 0 && (
+              <div className="px-md py-xs rounded-full bg-light-surface-well dark:bg-dark-surface-well font-mono text-mono-sm tabular-nums text-light-ink-secondary dark:text-dark-ink-secondary">
+                {dayIntensity.allRest
+                  ? 'Rest Shield'
+                  : `${dayIntensity.completed}/${dayIntensity.total} settled`}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Mood */}
@@ -335,6 +349,12 @@ export const JournalView: React.FC = () => {
                         <span className="px-sm py-0.5 rounded-full bg-light-surface-well dark:bg-dark-surface-well font-label text-label-sm text-light-ink-secondary dark:text-dark-ink-secondary">
                           {entry.mood}
                         </span>
+                        {entry.isPublic && (
+                          <span className="inline-flex items-center gap-1 px-sm py-0.5 rounded-full bg-light-calm/10 dark:bg-dark-calm/15 font-label text-label-sm text-light-calm dark:text-dark-calm">
+                            <Globe className="w-3 h-3" />
+                            Public
+                          </span>
+                        )}
                       </div>
                     </div>
                     <button

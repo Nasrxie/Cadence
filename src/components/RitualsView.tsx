@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Archive, Edit3, X } from 'lucide-react';
+import { Archive, Edit3, Globe, X } from 'lucide-react';
 import { Archetype, CircadianWindow, Habit } from '../types/cadence';
 import { useCadence } from '../context/CadenceContext';
+import { VisibilityPill } from './VisibilityPill';
 import { addDays } from '../engine/dateUtils';
 import {
   computeBestVelocity,
@@ -54,6 +55,7 @@ export const RitualsView: React.FC<RitualsViewProps> = ({ onEditHabit, onOpenCom
     todayISO,
     updateHabitWindow,
     toggleArchiveHabit,
+    toggleHabitPublic,
     deleteHabit,
   } = useCadence();
 
@@ -189,6 +191,12 @@ export const RitualsView: React.FC<RitualsViewProps> = ({ onEditHabit, onOpenCom
                     <span className="font-label text-label-sm text-light-ink-secondary dark:text-dark-ink-secondary">
                       {h.window}
                     </span>
+                    {h.isPublic && (
+                      <span className="inline-flex items-center gap-1 px-sm py-0.5 rounded-full bg-light-calm/10 dark:bg-dark-calm/15 font-label text-[10px] text-light-calm dark:text-dark-calm">
+                        <Globe className="w-2.5 h-2.5" />
+                        Public
+                      </span>
+                    )}
                   </div>
                   <h2 className="font-title text-title-sm truncate">{h.name}</h2>
                   <span className="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary">
@@ -243,6 +251,25 @@ export const RitualsView: React.FC<RitualsViewProps> = ({ onEditHabit, onOpenCom
                 >
                   <X className="w-4 h-4" />
                 </button>
+              </div>
+
+              <div className="flex items-center justify-between gap-md px-lg py-md rounded-md bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline">
+                <div className="flex flex-col">
+                  <span className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">
+                    Partner Visibility
+                  </span>
+                  <span className="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary">
+                    {inspectedHabit.isPublic
+                      ? 'Visible on your partner profile'
+                      : 'Private to you only'}
+                  </span>
+                </div>
+                <VisibilityPill
+                  compact
+                  isPublic={Boolean(inspectedHabit.isPublic)}
+                  labelPrefix="Ritual"
+                  onChange={() => toggleHabitPublic(inspectedHabit.id)}
+                />
               </div>
 
               {(() => {

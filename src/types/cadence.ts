@@ -66,6 +66,38 @@ export interface InvitePreview {
   avatarHue: string;
 }
 
+export interface PartnerPublicHabit {
+  id: string;
+  name: string;
+  cue: string;
+  archetype: Archetype;
+  window: CircadianWindow;
+  target: number;
+  unit: string;
+  value: number;
+  completed: boolean;
+  rest: boolean;
+  intact?: boolean | null;
+  slipped: boolean;
+  friction?: FrictionLevel | null;
+  note: string;
+  updatedAt: string;
+}
+
+export interface PartnerPublicNote {
+  id: string;
+  date: string;
+  title: string;
+  mood: JournalMood;
+  body: string;
+  updatedAt: string;
+}
+
+export interface PartnerPublicFeed {
+  habits: PartnerPublicHabit[];
+  notes: PartnerPublicNote[];
+}
+
 export type JournalMood = 'Grounded' | 'Clear' | 'Quiet' | 'Restless' | 'Tired';
 
 export interface JournalEntry {
@@ -77,6 +109,7 @@ export interface JournalEntry {
   prompt?: string;
   body: string;
   carryForward?: string;
+  isPublic?: boolean;
   updatedAt: string;
 }
 
@@ -95,6 +128,7 @@ export interface Habit {
   bestVelocity: number;
   gracePerWeek: number;
   archived?: boolean;
+  isPublic?: boolean;
   createdAt?: string;
 }
 
@@ -107,6 +141,7 @@ export interface DayLog {
   trigger?: SlipTrigger | null;
   friction?: FrictionLevel | null;
   note: string;
+  notePublic?: boolean;
 }
 
 export type LogsByDate = Record<string, Record<string, DayLog>>;

@@ -24,6 +24,7 @@ import { computeCompositeMomentum, getDayIntensity } from '../engine/momentum';
 import { getThemeMeta } from '../engine/themes';
 import { buildShareableInviteUrl } from '../lib/inviteLinks';
 import { CloudSyncSection } from './CloudSyncSection';
+import { PartnerProfileModal } from './PartnerProfileModal';
 import { ThemePicker } from './ThemePicker';
 
 const NUDGE_LABELS: Record<PeerNudgeKind, string> = {
@@ -78,6 +79,7 @@ export const PeersView: React.FC = () => {
   const [composerNote, setComposerNote] = useState('');
   const [sendingNudge, setSendingNudge] = useState(false);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
+  const [profilePeerId, setProfilePeerId] = useState<string | null>(null);
 
   const flashNotice = (msg: string) => {
     setNotice(msg);
@@ -677,13 +679,24 @@ export const PeersView: React.FC = () => {
                           : 'border-light-outline dark:border-dark-outline'
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-md">
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setProfilePeerId(peer.userId)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setProfilePeerId(peer.userId);
+                          }
+                        }}
+                        className="flex items-start justify-between gap-md cursor-pointer group"
+                      >
                         <div className="flex items-center gap-md min-w-0">
-                          <div className="w-10 h-10 rounded-full bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline flex items-center justify-center font-display text-headline-md text-light-primary dark:text-dark-signal flex-shrink-0">
+                          <div className="w-10 h-10 rounded-full bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline group-hover:border-light-ink-muted flex items-center justify-center font-display text-headline-md text-light-primary dark:text-dark-signal flex-shrink-0 transition-colors">
                             {peer.displayName.charAt(0).toUpperCase()}
                           </div>
                           <div className="min-w-0 flex flex-col gap-0.5">
-                            <h3 className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface truncate">
+                            <h3 className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface truncate group-hover:underline">
                               {peer.displayName}
                             </h3>
                             <div className="flex items-center gap-xs font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary">
@@ -860,6 +873,12 @@ export const PeersView: React.FC = () => {
           </section>
         </>
       )}
+      <PartnerProfileModal
+        open={Boolean(profilePeerId)}
+        initialPeerId={profilePeerId}
+        onClose={() => setProfilePeerId(null)}
+        onFlashNotice={flashNotice}
+      />
     </div>
   );
 };

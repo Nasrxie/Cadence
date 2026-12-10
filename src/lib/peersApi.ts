@@ -1,5 +1,6 @@
 import {
   InvitePreview,
+  PartnerPublicFeed,
   PeerLinkStatus,
   PeerMember,
   PeerNudge,
@@ -276,4 +277,21 @@ export async function acknowledgeAllPeerNudges(nudgeIds: string[]): Promise<void
     .update({ read_at: new Date().toISOString() })
     .in('id', nudgeIds);
   if (error) throw new Error(error.message);
+}
+
+export async function fetchPartnerPublicFeed(
+  partnerId: string,
+  targetDate: string
+): Promise<PartnerPublicFeed> {
+  if (!supabase) return { habits: [], notes: [] };
+  const { data, error } = await supabase.rpc('get_partner_public_feed', {
+    partner_id: partnerId,
+    target_date: targetDate,
+  });
+  if (error) throw new Error(error.message || 'Unable to load partner profile');
+  const parsed = (data || {}) as Partial<PartnerPublicFeed>;
+  return {
+    habits: Array.isArray(parsed.habits) ? parsed.habits : [],
+    notes: Array.isArray(parsed.notes) ? parsed.notes : [],
+  };
 }

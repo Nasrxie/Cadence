@@ -4,6 +4,7 @@ import { ChevronLeft } from 'lucide-react';
 import { Archetype, CircadianWindow, Habit } from '../types/cadence';
 import { useCadence } from '../context/CadenceContext';
 import { ManorBackdrop } from './ManorBackdrop';
+import { VisibilityPill } from './VisibilityPill';
 
 interface ComposerModalProps {
   open: boolean;
@@ -37,6 +38,7 @@ export const ComposerModal: React.FC<ComposerModalProps> = ({
   const [unit, setUnit] = useState<string>('m');
   const [step, setStep] = useState<number>(1);
   const [gracePerWeek, setGracePerWeek] = useState<number>(1);
+  const [isPublic, setIsPublic] = useState<boolean>(false);
 
   useEffect(() => {
     if (!open) return;
@@ -49,6 +51,7 @@ export const ComposerModal: React.FC<ComposerModalProps> = ({
       setUnit(editingHabit.unit);
       setStep(editingHabit.step || 1);
       setGracePerWeek(editingHabit.gracePerWeek);
+      setIsPublic(Boolean(editingHabit.isPublic));
     } else {
       setName('Evening Breathwork');
       setCue('4-7-8 cadence before sleep');
@@ -58,6 +61,7 @@ export const ComposerModal: React.FC<ComposerModalProps> = ({
       setUnit('m');
       setStep(1);
       setGracePerWeek(1);
+      setIsPublic(false);
     }
   }, [open, editingHabit]);
 
@@ -90,6 +94,7 @@ export const ComposerModal: React.FC<ComposerModalProps> = ({
         step: archetype === 'quantified' ? Math.max(0.1, step) : 1,
         unit: unit.trim(),
         gracePerWeek,
+        isPublic,
       },
       editingHabit?.id
     );
@@ -329,6 +334,22 @@ export const ComposerModal: React.FC<ComposerModalProps> = ({
                     +
                   </button>
                 </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-md p-lg rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline">
+                <div className="flex flex-col">
+                  <span className="font-title text-title-sm">Partner Visibility</span>
+                  <span className="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary">
+                    {isPublic
+                      ? 'Friends can see this ritual & live progress'
+                      : 'Private to you only'}
+                  </span>
+                </div>
+                <VisibilityPill
+                  isPublic={isPublic}
+                  onChange={setIsPublic}
+                  labelPrefix="Ritual"
+                />
               </div>
             </section>
 

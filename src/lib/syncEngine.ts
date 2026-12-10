@@ -171,6 +171,7 @@ interface DbHabitRow {
   best_velocity: number;
   grace_per_week: number;
   archived: boolean;
+  is_public: boolean;
   created_date: string | null;
 }
 
@@ -186,6 +187,7 @@ interface DbHabitLogRow {
   trigger: DayLog['trigger'];
   friction: DayLog['friction'];
   note: string;
+  note_public: boolean;
 }
 
 interface DbJournalRow {
@@ -198,6 +200,7 @@ interface DbJournalRow {
   prompt: string | null;
   body: string;
   carry_forward: string | null;
+  is_public: boolean;
   updated_at: string;
 }
 
@@ -231,19 +234,21 @@ export async function fetchCloudSnapshot(userId: string): Promise<CloudSnapshot>
     supabase
       .from('habits')
       .select(
-        'id, user_id, name, cue, archetype, circadian_window, target, step, unit, base_momentum, best_velocity, grace_per_week, archived, created_date'
+        'id, user_id, name, cue, archetype, circadian_window, target, step, unit, base_momentum, best_velocity, grace_per_week, archived, is_public, created_date'
       )
       .eq('user_id', userId)
       .order('created_at', { ascending: true }),
     supabase
       .from('habit_logs')
       .select(
-        'user_id, habit_id, date_iso, value, completed, rest, intact, slipped, trigger, friction, note'
+        'user_id, habit_id, date_iso, value, completed, rest, intact, slipped, trigger, friction, note, note_public'
       )
       .eq('user_id', userId),
     supabase
       .from('journal_entries')
-      .select('user_id, id, date_iso, title, mood, energy, prompt, body, carry_forward, updated_at')
+      .select(
+        'user_id, id, date_iso, title, mood, energy, prompt, body, carry_forward, is_public, updated_at'
+      )
       .eq('user_id', userId),
     supabase
       .from('user_settings')
@@ -270,6 +275,7 @@ export async function fetchCloudSnapshot(userId: string): Promise<CloudSnapshot>
     bestVelocity: Number(row.best_velocity),
     gracePerWeek: row.grace_per_week,
     archived: row.archived,
+    isPublic: Boolean(row.is_public),
     createdAt: row.created_date ?? undefined,
   }));
 
@@ -285,6 +291,7 @@ export async function fetchCloudSnapshot(userId: string): Promise<CloudSnapshot>
       trigger: row.trigger ?? null,
       friction: row.friction ?? null,
       note: row.note ?? '',
+      notePublic: Boolean(row.note_public),
     };
   }
 
@@ -299,6 +306,7 @@ export async function fetchCloudSnapshot(userId: string): Promise<CloudSnapshot>
       prompt: row.prompt ?? undefined,
       body: row.body,
       carryForward: row.carry_forward ?? undefined,
+      isPublic: Boolean(row.is_public),
       updatedAt: row.updated_at,
     };
   }
@@ -332,6 +340,7 @@ function toDbHabit(userId: string, h: Habit): DbHabitRow {
     best_velocity: h.bestVelocity,
     grace_per_week: h.gracePerWeek,
     archived: Boolean(h.archived),
+    is_public: Boolean(h.isPublic),
     created_date: h.createdAt && /^\d{4}-\d{2}-\d{2}$/.test(h.createdAt) ? h.createdAt : null,
   };
 }
@@ -349,6 +358,7 @@ function toDbLog(userId: string, dateISO: string, habitId: string, log: DayLog):
     trigger: log.trigger ?? null,
     friction: log.friction ?? null,
     note: log.note ?? '',
+    note_public: Boolean(log.notePublic),
   };
 }
 
@@ -363,6 +373,7 @@ function toDbJournal(userId: string, entryKey: string, entry: JournalEntry): DbJ
     prompt: entry.prompt ?? null,
     body: entry.body ?? '',
     carry_forward: entry.carryForward ?? null,
+    is_public: Boolean(entry.isPublic),
     updated_at: entry.updatedAt || new Date().toISOString(),
   };
 }

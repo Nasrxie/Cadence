@@ -9,6 +9,7 @@ import {
   computeHabitMomentum,
   getWeeklyGraceUsage,
 } from '../engine/momentum';
+import { VisibilityPill } from './VisibilityPill';
 
 interface HabitCardProps {
   habit: Habit;
@@ -28,6 +29,7 @@ export const HabitCard: React.FC<HabitCardProps> = ({ habit, log, dateISO, index
     setExpandedHabitId,
     updateLog,
     toggleRestDay,
+    toggleHabitPublic,
     startTimer,
     pauseResumeTimer,
     extendTimer,
@@ -629,21 +631,34 @@ export const HabitCard: React.FC<HabitCardProps> = ({ habit, log, dateISO, index
                   </div>
                 </div>
 
-                <input
-                  type="text"
-                  value={log.note || ''}
-                  onChange={(e) => {
-                    const text = e.target.value;
-                    updateLog(dateISO, habit.id, (prev) => ({
-                      ...prev,
-                      note: text,
-                    }));
-                  }}
-                  placeholder="Add a quiet reflection note..."
-                  className="w-full px-md py-sm rounded-md bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline font-body text-body-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-ink-muted dark:placeholder:text-dark-ink-muted focus:outline-none focus:border-light-primary dark:focus:border-dark-signal"
-                />
+                <div className="flex items-center gap-xs">
+                  <input
+                    type="text"
+                    value={log.note || ''}
+                    onChange={(e) => {
+                      const text = e.target.value;
+                      updateLog(dateISO, habit.id, (prev) => ({
+                        ...prev,
+                        note: text,
+                      }));
+                    }}
+                    placeholder="Add a quiet reflection note..."
+                    className="flex-1 min-w-0 px-md py-sm rounded-md bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline font-body text-body-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-ink-muted dark:placeholder:text-dark-ink-muted focus:outline-none focus:border-light-primary dark:focus:border-dark-signal"
+                  />
+                  <VisibilityPill
+                    compact
+                    isPublic={Boolean(log.notePublic)}
+                    labelPrefix="Reflection note"
+                    onChange={(nextPublic) =>
+                      updateLog(dateISO, habit.id, (prev) => ({
+                        ...prev,
+                        notePublic: nextPublic,
+                      }))
+                    }
+                  />
+                </div>
 
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-sm flex-wrap">
                   <button
                     type="button"
                     onClick={() => toggleRestDay(dateISO, habit.id)}
@@ -655,9 +670,17 @@ export const HabitCard: React.FC<HabitCardProps> = ({ habit, log, dateISO, index
                   >
                     {log.rest ? 'Remove Rest Day' : 'Mark as Rest Day (freeze momentum)'}
                   </button>
-                  <span className="font-mono text-mono-sm text-light-ink-muted dark:text-dark-ink-muted tabular-nums">
-                    {momentum.toFixed(1)}%
-                  </span>
+                  <div className="flex items-center gap-sm">
+                    <VisibilityPill
+                      compact
+                      isPublic={Boolean(habit.isPublic)}
+                      labelPrefix="Ritual"
+                      onChange={() => toggleHabitPublic(habit.id)}
+                    />
+                    <span className="font-mono text-mono-sm text-light-ink-muted dark:text-dark-ink-muted tabular-nums">
+                      {momentum.toFixed(1)}%
+                    </span>
+                  </div>
                 </div>
               </div>
             </motion.div>

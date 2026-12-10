@@ -115,6 +115,7 @@ export interface HabitDraftInput {
   step?: number;
   unit: string;
   gracePerWeek: number;
+  isPublic?: boolean;
 }
 
 export type SyncStatus = 'local' | 'syncing' | 'synced' | 'offline' | 'conflict' | 'error';
@@ -157,6 +158,7 @@ interface CadenceContextValue {
   saveHabit: (draft: HabitDraftInput, existingId?: string) => void;
   updateHabitWindow: (habitId: string, window: CircadianWindow) => void;
   toggleArchiveHabit: (habitId: string) => void;
+  toggleHabitPublic: (habitId: string) => void;
   deleteHabit: (habitId: string) => void;
   startTimer: (habit: Habit) => void;
   pauseResumeTimer: () => void;
@@ -829,6 +831,7 @@ export const CadenceProvider: React.FC<{ children: React.ReactNode }> = ({ child
                     step: draft.step,
                     unit: draft.unit,
                     gracePerWeek: draft.gracePerWeek,
+                    isPublic: draft.isPublic ?? h.isPublic,
                   }
                 : h
             ),
@@ -850,6 +853,7 @@ export const CadenceProvider: React.FC<{ children: React.ReactNode }> = ({ child
           baseMomentum: 62.0,
           bestVelocity: 62.0,
           gracePerWeek: draft.gracePerWeek,
+          isPublic: Boolean(draft.isPublic),
           createdAt: todayISO,
         };
 
@@ -874,6 +878,15 @@ export const CadenceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       ...prev,
       habits: prev.habits.map((h) =>
         h.id === habitId ? { ...h, archived: !h.archived } : h
+      ),
+    }));
+  }, []);
+
+  const toggleHabitPublic = useCallback((habitId: string) => {
+    setState((prev) => ({
+      ...prev,
+      habits: prev.habits.map((h) =>
+        h.id === habitId ? { ...h, isPublic: !h.isPublic } : h
       ),
     }));
   }, []);
@@ -994,6 +1007,7 @@ export const CadenceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     saveHabit,
     updateHabitWindow,
     toggleArchiveHabit,
+    toggleHabitPublic,
     deleteHabit,
     startTimer,
     pauseResumeTimer,
