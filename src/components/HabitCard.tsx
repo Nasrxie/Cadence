@@ -635,34 +635,62 @@ export const HabitCard: React.FC<HabitCardProps> = ({ habit, log, dateISO, index
                   </div>
                 </div>
 
-                <div className="flex items-center gap-xs">
-                  <input
-                    type="text"
-                    value={log.note || ''}
-                    onChange={(e) => {
-                      const text = e.target.value;
-                      updateLog(dateISO, habit.id, (prev) => ({
-                        ...prev,
-                        note: text,
-                      }));
-                    }}
-                    placeholder="Add a quiet reflection note..."
-                    className="flex-1 min-w-0 px-md py-sm rounded-md bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline font-body text-body-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-ink-muted dark:placeholder:text-dark-ink-muted focus:outline-none focus:border-light-primary dark:focus:border-dark-signal"
-                  />
-                  {Boolean(user) && (
-                    <VisibilityPill
-                      compact
-                      isPublic={Boolean(log.notePublic)}
-                      labelPrefix="Reflection note"
-                      onChange={(nextPublic) =>
+                <div className="flex flex-col gap-xs">
+                  <div className="flex items-center gap-xs">
+                    <input
+                      type="text"
+                      value={log.note || ''}
+                      onChange={(e) => {
+                        const text = e.target.value;
                         updateLog(dateISO, habit.id, (prev) => ({
                           ...prev,
-                          notePublic: nextPublic,
-                        }))
-                      }
+                          note: text,
+                        }));
+                      }}
+                      placeholder="Add a quiet reflection note..."
+                      className="flex-1 min-w-0 px-md py-sm rounded-md bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline font-body text-body-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-ink-muted dark:placeholder:text-dark-ink-muted focus:outline-none focus:border-light-primary dark:focus:border-dark-signal"
                     />
+                  </div>
+                  {Boolean(user) && (log.note || '').trim().length > 0 && (
+                    <div className="flex items-center justify-between gap-sm px-xs">
+                      <span className="font-label text-[11px] text-light-ink-secondary dark:text-dark-ink-secondary">
+                        Note visibility
+                      </span>
+                      <VisibilityPill
+                        compact
+                        isPublic={Boolean(log.notePublic)}
+                        labelPrefix="Reflection note"
+                        onChange={(nextPublic) =>
+                          updateLog(dateISO, habit.id, (prev) => ({
+                            ...prev,
+                            notePublic: nextPublic,
+                          }))
+                        }
+                      />
+                    </div>
                   )}
                 </div>
+
+                {Boolean(user) && (
+                  <div className="flex items-center justify-between gap-sm pt-xs border-t border-light-outline/60 dark:border-dark-outline/60">
+                    <div className="flex flex-col">
+                      <span className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">
+                        Share Ritual
+                      </span>
+                      <span className="font-body text-[11px] text-light-ink-muted dark:text-dark-ink-muted">
+                        {habit.isPublic
+                          ? 'Visible on your partner profile'
+                          : 'Private to you only'}
+                      </span>
+                    </div>
+                    <VisibilityPill
+                      compact
+                      isPublic={Boolean(habit.isPublic)}
+                      labelPrefix="Ritual"
+                      onChange={() => toggleHabitPublic(habit.id)}
+                    />
+                  </div>
+                )}
 
                 <div className="flex items-center justify-between gap-sm flex-wrap">
                   <button
@@ -676,19 +704,9 @@ export const HabitCard: React.FC<HabitCardProps> = ({ habit, log, dateISO, index
                   >
                     {log.rest ? 'Remove Rest Day' : 'Mark as Rest Day (freeze momentum)'}
                   </button>
-                  <div className="flex items-center gap-sm">
-                    {Boolean(user) && (
-                      <VisibilityPill
-                        compact
-                        isPublic={Boolean(habit.isPublic)}
-                        labelPrefix="Ritual"
-                        onChange={() => toggleHabitPublic(habit.id)}
-                      />
-                    )}
-                    <span className="font-mono text-mono-sm text-light-ink-muted dark:text-dark-ink-muted tabular-nums">
-                      {momentum.toFixed(1)}%
-                    </span>
-                  </div>
+                  <span className="font-mono text-mono-sm text-light-ink-muted dark:text-dark-ink-muted tabular-nums">
+                    {momentum.toFixed(1)}%
+                  </span>
                 </div>
               </div>
             </motion.div>

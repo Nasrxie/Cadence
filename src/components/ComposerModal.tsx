@@ -165,6 +165,23 @@ export const ComposerModal: React.FC<ComposerModalProps> = ({
                 placeholder="Why it matters or contextual cue (optional)"
                 className="w-full bg-transparent border-0 px-0 py-xs font-body text-body-md text-light-ink-secondary dark:text-dark-ink-secondary placeholder:text-light-ink-muted dark:placeholder:text-dark-ink-muted focus:outline-none focus:ring-0"
               />
+              {Boolean(user) && (
+                <div className="flex items-center justify-between gap-md p-md rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline">
+                  <div className="flex flex-col">
+                    <span className="font-title text-title-sm">Share Ritual</span>
+                    <span className="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary">
+                      {isPublic
+                        ? 'Friends can see this ritual & live progress'
+                        : 'Private to you only'}
+                    </span>
+                  </div>
+                  <VisibilityPill
+                    isPublic={isPublic}
+                    onChange={setIsPublic}
+                    labelPrefix="Ritual"
+                  />
+                </div>
+              )}
             </section>
 
             {/* 2. Measurement Archetype */}
@@ -346,24 +363,6 @@ export const ComposerModal: React.FC<ComposerModalProps> = ({
                   </button>
                 </div>
               </div>
-
-              {Boolean(user) && (
-                <div className="flex items-center justify-between gap-md p-lg rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline">
-                  <div className="flex flex-col">
-                    <span className="font-title text-title-sm">Partner Visibility</span>
-                    <span className="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary">
-                      {isPublic
-                        ? 'Friends can see this ritual & live progress'
-                        : 'Private to you only'}
-                    </span>
-                  </div>
-                  <VisibilityPill
-                    isPublic={isPublic}
-                    onChange={setIsPublic}
-                    labelPrefix="Ritual"
-                  />
-                </div>
-              )}
 
               <div className="flex items-center justify-between gap-md p-lg rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex-wrap">
                 <div className="flex flex-col">

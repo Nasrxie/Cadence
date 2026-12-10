@@ -33,6 +33,7 @@ import {
   pushFullStateToCloud,
   readPendingSync,
   syncStateDiffToCloud,
+  writePendingSync,
 } from '../lib/syncEngine';
 import {
   clearOngoingRitualNotification,
@@ -369,6 +370,11 @@ export const CadenceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (!lastSyncedStateRef.current) return;
     if (lastSyncedStateRef.current === state) return;
 
+    const existingPending = readPendingSync();
+    if (!existingPending.dirtyAll) {
+      writePendingSync({ ...existingPending, dirtyAll: true });
+    }
+
     const timeoutId = window.setTimeout(async () => {
       const baseline = lastSyncedStateRef.current;
       if (!baseline || hydratingRef.current || syncConflict) return;
@@ -384,7 +390,7 @@ export const CadenceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setSyncStatus(offline ? 'offline' : 'error');
         setSyncError(err instanceof Error ? err.message : 'Sync paused');
       }
-    }, 650);
+    }, 280);
 
     return () => window.clearTimeout(timeoutId);
   }, [state, supabaseConfigured, syncConflict, todayISO, user?.id]);
