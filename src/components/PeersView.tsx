@@ -228,14 +228,16 @@ export const PeersView: React.FC = () => {
     <div className="w-full max-w-[760px] mx-auto px-lg sm:px-xl pt-xl pb-[120px] flex flex-col gap-xl overflow-x-clip">
       <AnimatePresence>
         {notice && (
-          <motion.div
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-lg py-xs rounded-full bg-light-on-surface dark:bg-dark-on-surface text-light-surface dark:text-dark-surface font-label text-label-sm shadow-md max-w-[calc(100vw-32px)] text-center"
-          >
-            {notice}
-          </motion.div>
+          <div className="fixed inset-x-md top-[max(14px,env(safe-area-inset-top,14px))] z-[60] flex justify-center pointer-events-none">
+            <motion.div
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              className="pointer-events-auto max-w-[440px] w-fit px-lg py-xs rounded-2xl bg-light-on-surface dark:bg-dark-on-surface text-light-surface dark:text-dark-surface font-label text-label-sm shadow-md text-center leading-snug"
+            >
+              {notice}
+            </motion.div>
+          </div>
         )}
       </AnimatePresence>
 

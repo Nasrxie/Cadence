@@ -31,7 +31,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
   return (
     <nav
       aria-label="Primary navigation"
-      className="fixed bottom-lg sm:bottom-xl inset-x-0 z-40 flex items-center justify-center px-md pointer-events-none"
+      className="fixed bottom-[max(16px,env(safe-area-inset-bottom,16px))] sm:bottom-xl inset-x-0 z-40 flex items-center justify-center px-md pointer-events-none"
     >
       <div className="pointer-events-auto flex items-center gap-sm max-w-full">
         <div className="manor-dock inline-flex items-center p-xs rounded-full bg-light-surface-card/90 dark:bg-dark-surface-card/90 backdrop-blur-md border border-light-outline dark:border-dark-outline shadow-sm gap-xs">

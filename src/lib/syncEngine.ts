@@ -172,6 +172,7 @@ interface DbHabitRow {
   grace_per_week: number;
   archived: boolean;
   is_public: boolean;
+  reminder_time: string | null;
   created_date: string | null;
 }
 
@@ -234,7 +235,7 @@ export async function fetchCloudSnapshot(userId: string): Promise<CloudSnapshot>
     supabase
       .from('habits')
       .select(
-        'id, user_id, name, cue, archetype, circadian_window, target, step, unit, base_momentum, best_velocity, grace_per_week, archived, is_public, created_date'
+        'id, user_id, name, cue, archetype, circadian_window, target, step, unit, base_momentum, best_velocity, grace_per_week, archived, is_public, reminder_time, created_date'
       )
       .eq('user_id', userId)
       .order('created_at', { ascending: true }),
@@ -276,6 +277,7 @@ export async function fetchCloudSnapshot(userId: string): Promise<CloudSnapshot>
     gracePerWeek: row.grace_per_week,
     archived: row.archived,
     isPublic: Boolean(row.is_public),
+    reminderTime: row.reminder_time ?? undefined,
     createdAt: row.created_date ?? undefined,
   }));
 
@@ -341,6 +343,7 @@ function toDbHabit(userId: string, h: Habit): DbHabitRow {
     grace_per_week: h.gracePerWeek,
     archived: Boolean(h.archived),
     is_public: Boolean(h.isPublic),
+    reminder_time: h.reminderTime || null,
     created_date: h.createdAt && /^\d{4}-\d{2}-\d{2}$/.test(h.createdAt) ? h.createdAt : null,
   };
 }

@@ -23,6 +23,7 @@ import { useCadence } from './CadenceContext';
 import { supabase } from '../lib/supabase';
 import { generateUuid } from '../lib/syncEngine';
 import { triggerPulseHaptic } from '../lib/haptics';
+import { notifyIncomingPulse } from '../lib/notifications';
 import {
   extractInviteCodeFromUrl,
   readPendingInviteCode,
@@ -43,6 +44,7 @@ import {
 } from '../lib/peersApi';
 
 const PULSE_COOLDOWN_MS = 2 * 60 * 1000;
+const MAX_PULSES_PER_WINDOW = 10;
 
 export interface PendingInviteState {
   code: string;
@@ -125,7 +127,7 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const broadcastChannelsRef = useRef<Map<string, RealtimeChannel>>(new Map());
   const seenPulseIdsRef = useRef<Set<string>>(new Set());
-  const lastSentByPeerRef = useRef<Record<string, number>>({});
+  const sentTimestampsByPeerRef = useRef<Record<string, number[]>>({});
   const livePulseTimerRef = useRef<number | null>(null);
   const acceptedPeersRef = useRef<PeerMember[]>([]);
   acceptedPeersRef.current = acceptedPeers;
@@ -261,6 +263,7 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
     seenPulseIdsRef.current.add(signal.id);
 
     triggerPulseHaptic('receive').catch(() => {});
+    notifyIncomingPulse(signal.senderName, signal.kind, signal.note).catch(() => {});
     setLivePulse(signal);
     setPulsedPeerId(signal.senderId);
 
@@ -450,8 +453,8 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     const id = window.setInterval(() => {
       const now = Date.now();
-      const anyActive = Object.values(lastSentByPeerRef.current).some(
-        (ts) => now - ts < PULSE_COOLDOWN_MS
+      const anyActive = Object.values(sentTimestampsByPeerRef.current).some((list) =>
+        list.some((ts) => now - ts < PULSE_COOLDOWN_MS)
       );
       if (anyActive) setCooldownTick((t) => t + 1);
     }, 10000);
@@ -501,9 +504,13 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const getCooldownRemainingSec = useCallback(
     (recipientId: string) => {
       void cooldownTick;
-      const last = lastSentByPeerRef.current[recipientId];
-      if (!last) return 0;
-      const remaining = Math.ceil((PULSE_COOLDOWN_MS - (Date.now() - last)) / 1000);
+      const now = Date.now();
+      const recent = (sentTimestampsByPeerRef.current[recipientId] || []).filter(
+        (ts) => now - ts < PULSE_COOLDOWN_MS
+      );
+      if (recent.length < MAX_PULSES_PER_WINDOW) return 0;
+      const oldest = Math.min(...recent);
+      const remaining = Math.ceil((PULSE_COOLDOWN_MS - (now - oldest)) / 1000);
       return remaining > 0 ? remaining : 0;
     },
     [cooldownTick]
@@ -518,14 +525,18 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
         throw new Error(`${peer.displayName} is resting today — pulses are paused.`);
       }
 
-      const last = lastSentByPeerRef.current[recipientId];
-      if (last && Date.now() - last < PULSE_COOLDOWN_MS) {
-        const mins = Math.max(1, Math.ceil((PULSE_COOLDOWN_MS - (Date.now() - last)) / 60000));
-        throw new Error(`Pulse sent gently — wait ~${mins}m before pulsing again.`);
+      const now = Date.now();
+      const recent = (sentTimestampsByPeerRef.current[recipientId] || []).filter(
+        (ts) => now - ts < PULSE_COOLDOWN_MS
+      );
+      if (recent.length >= MAX_PULSES_PER_WINDOW) {
+        const oldest = Math.min(...recent);
+        const mins = Math.max(1, Math.ceil((PULSE_COOLDOWN_MS - (now - oldest)) / 60000));
+        throw new Error(`10 pulses sent — take a ${mins}m breather.`);
       }
 
       const nudgeId = generateUuid();
-      lastSentByPeerRef.current[recipientId] = Date.now();
+      sentTimestampsByPeerRef.current[recipientId] = [...recent, now];
       setCooldownTick((t) => t + 1);
 
       // 1. Immediate haptic + Ephemeral WebSocket Broadcast (~50-150ms)
@@ -539,7 +550,7 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
         recipientId,
         kind,
         note: note?.trim() || undefined,
-        sentAt: Date.now(),
+        sentAt: now,
       };
 
       if (channel) {
@@ -561,8 +572,9 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
         targetDate: todayISO,
         note,
       }).catch((err) => {
-        // Roll back cooldown if DB guard rejected it (e.g., partner just toggled Rest Day)
-        delete lastSentByPeerRef.current[recipientId];
+        // Roll back the failed slot if DB guard rejected it
+        const cur = sentTimestampsByPeerRef.current[recipientId] || [];
+        sentTimestampsByPeerRef.current[recipientId] = cur.filter((ts) => ts !== now);
         setCooldownTick((t) => t + 1);
         setError(err instanceof Error ? err.message : 'Unable to save pulse');
       });

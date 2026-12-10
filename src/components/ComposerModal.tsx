@@ -5,6 +5,7 @@ import { Archetype, CircadianWindow, Habit } from '../types/cadence';
 import { useCadence } from '../context/CadenceContext';
 import { ManorBackdrop } from './ManorBackdrop';
 import { VisibilityPill } from './VisibilityPill';
+import { requestNotificationPermission } from '../lib/notifications';
 
 interface ComposerModalProps {
   open: boolean;
@@ -39,6 +40,7 @@ export const ComposerModal: React.FC<ComposerModalProps> = ({
   const [step, setStep] = useState<number>(1);
   const [gracePerWeek, setGracePerWeek] = useState<number>(1);
   const [isPublic, setIsPublic] = useState<boolean>(false);
+  const [reminderTime, setReminderTime] = useState<string>('');
 
   useEffect(() => {
     if (!open) return;
@@ -52,6 +54,7 @@ export const ComposerModal: React.FC<ComposerModalProps> = ({
       setStep(editingHabit.step || 1);
       setGracePerWeek(editingHabit.gracePerWeek);
       setIsPublic(Boolean(editingHabit.isPublic));
+      setReminderTime(editingHabit.reminderTime || '');
     } else {
       setName('Evening Breathwork');
       setCue('4-7-8 cadence before sleep');
@@ -62,6 +65,7 @@ export const ComposerModal: React.FC<ComposerModalProps> = ({
       setStep(1);
       setGracePerWeek(1);
       setIsPublic(false);
+      setReminderTime('');
     }
   }, [open, editingHabit]);
 
@@ -84,6 +88,10 @@ export const ComposerModal: React.FC<ComposerModalProps> = ({
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanReminder = reminderTime.trim();
+    if (cleanReminder) {
+      requestNotificationPermission().catch(() => {});
+    }
     saveHabit(
       {
         name: name.trim() || 'Untitled Ritual',
@@ -95,6 +103,7 @@ export const ComposerModal: React.FC<ComposerModalProps> = ({
         unit: unit.trim(),
         gracePerWeek,
         isPublic,
+        reminderTime: cleanReminder || undefined,
       },
       editingHabit?.id
     );
@@ -350,6 +359,35 @@ export const ComposerModal: React.FC<ComposerModalProps> = ({
                   onChange={setIsPublic}
                   labelPrefix="Ritual"
                 />
+              </div>
+
+              <div className="flex items-center justify-between gap-md p-lg rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex-wrap">
+                <div className="flex flex-col">
+                  <span className="font-title text-title-sm">Daily Reminder</span>
+                  <span className="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary">
+                    {reminderTime
+                      ? `Quiet alert daily at ${reminderTime}`
+                      : 'Optional background notification'}
+                  </span>
+                </div>
+                <div className="flex items-center gap-xs">
+                  <input
+                    type="time"
+                    value={reminderTime}
+                    onChange={(e) => setReminderTime(e.target.value)}
+                    aria-label="Daily reminder time"
+                    className="px-sm py-xs rounded-md bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary dark:focus:border-dark-signal"
+                  />
+                  {reminderTime && (
+                    <button
+                      type="button"
+                      onClick={() => setReminderTime('')}
+                      className="px-sm py-xs rounded-full border border-light-outline dark:border-dark-outline font-label text-label-sm text-light-ink-secondary dark:text-dark-ink-secondary"
+                    >
+                      Off
+                    </button>
+                  )}
+                </div>
               </div>
             </section>
 

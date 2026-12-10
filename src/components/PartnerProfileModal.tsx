@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowRight,
@@ -204,7 +205,7 @@ export const PartnerProfileModal: React.FC<PartnerProfileModalProps> = ({
   const isManor = state.theme === 'manor';
   const last7Dates = Array.from({ length: 7 }, (_, i) => addDays(todayISO, i - 6));
 
-  return (
+  const modalContent = (
     <AnimatePresence>
       {open && activePeer && (
         <motion.div
@@ -212,7 +213,7 @@ export const PartnerProfileModal: React.FC<PartnerProfileModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 bg-light-on-surface/35 dark:bg-dark-surface/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-lg"
+          className="fixed inset-0 z-[70] bg-light-on-surface/35 dark:bg-dark-surface/70 backdrop-blur-sm flex items-end sm:items-center justify-center pt-[max(16px,env(safe-area-inset-top,16px))] px-0 sm:p-lg"
         >
           <motion.div
             initial={{ y: 40, opacity: 0 }}
@@ -220,7 +221,7 @@ export const PartnerProfileModal: React.FC<PartnerProfileModalProps> = ({
             exit={{ y: 40, opacity: 0 }}
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[560px] max-h-[88vh] overflow-y-auto p-xl sm:p-2xl rounded-t-xl sm:rounded-xl bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex flex-col gap-lg"
+            className="w-full max-w-[560px] max-h-[calc(100dvh-20px-env(safe-area-inset-top,0px))] sm:max-h-[86dvh] overflow-y-auto px-xl pt-xl pb-[calc(40px+env(safe-area-inset-bottom,20px))] sm:p-2xl rounded-t-xl sm:rounded-xl bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex flex-col gap-lg shadow-xl"
           >
             {localToast && (
               <div className="px-md py-xs rounded-full bg-light-on-surface dark:bg-dark-on-surface text-light-surface dark:text-dark-surface font-label text-label-sm self-center">
@@ -606,4 +607,7 @@ export const PartnerProfileModal: React.FC<PartnerProfileModalProps> = ({
       )}
     </AnimatePresence>
   );
+
+  if (typeof document === 'undefined') return null;
+  return createPortal(modalContent, document.body);
 };

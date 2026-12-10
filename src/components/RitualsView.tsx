@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Archive, Edit3, Globe, X } from 'lucide-react';
 import { Archetype, CircadianWindow, Habit } from '../types/cadence';
@@ -216,23 +217,25 @@ export const RitualsView: React.FC<RitualsViewProps> = ({ onEditHabit, onOpenCom
       </section>
 
       {/* Deep Inspector Sheet */}
-      <AnimatePresence>
-        {inspectedHabit && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setInspectedId(null)}
-            className="fixed inset-0 z-50 bg-light-on-surface/30 dark:bg-dark-surface/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-lg"
-          >
-            <motion.div
-              initial={{ y: 40, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 40, opacity: 0 }}
-              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-[540px] max-h-[85vh] overflow-y-auto p-2xl rounded-t-xl sm:rounded-xl bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex flex-col gap-lg"
-            >
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {inspectedHabit && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setInspectedId(null)}
+                className="fixed inset-0 z-[70] bg-light-on-surface/35 dark:bg-dark-surface/70 backdrop-blur-sm flex items-end sm:items-center justify-center pt-[max(16px,env(safe-area-inset-top,16px))] px-0 sm:p-lg"
+              >
+                <motion.div
+                  initial={{ y: 40, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  exit={{ y: 40, opacity: 0 }}
+                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-full max-w-[540px] max-h-[calc(100dvh-20px-env(safe-area-inset-top,0px))] sm:max-h-[85dvh] overflow-y-auto px-xl pt-xl pb-[calc(40px+env(safe-area-inset-bottom,20px))] sm:p-2xl rounded-t-xl sm:rounded-xl bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex flex-col gap-lg shadow-xl"
+                >
               <div className="flex items-start justify-between gap-md">
                 <div>
                   <span className="font-label text-label-sm uppercase text-light-ink-secondary dark:text-dark-ink-secondary">
@@ -394,7 +397,9 @@ export const RitualsView: React.FC<RitualsViewProps> = ({ onEditHabit, onOpenCom
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+          document.body
+        )}
     </div>
   );
 };

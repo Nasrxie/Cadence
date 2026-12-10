@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { Capacitor } from '@capacitor/core';
+import { App as CapacitorApp } from '@capacitor/app';
 import { AppView, Habit } from './types/cadence';
 import { CadenceProvider, useCadence } from './context/CadenceContext';
 import { AuthProvider } from './context/AuthContext';
@@ -68,8 +70,8 @@ const BootSplash: React.FC<{ signalHex: string; calmHex: string }> = ({
 );
 
 const CadenceShell: React.FC = () => {
-  const { state, setSelectedDate } = useCadence();
-  const { livePulse, dismissLivePulse } = usePeers();
+  const { state, setSelectedDate, forceSyncNow } = useCadence();
+  const { livePulse, dismissLivePulse, refreshPeers } = usePeers();
   const [activeView, setActiveView] = useState<AppView>('today');
   const [composerOpen, setComposerOpen] = useState(false);
   const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
@@ -83,6 +85,32 @@ const CadenceShell: React.FC = () => {
     }, waitMs);
     return () => window.clearTimeout(timer);
   }, []);
+
+  // Re-sync cloud & peer pulses immediately when returning from Android/browser background
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        refreshPeers().catch(() => {});
+        forceSyncNow().catch(() => {});
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+
+    let capHandle: Promise<{ remove: () => Promise<void> }> | null = null;
+    if (Capacitor.isNativePlatform()) {
+      capHandle = CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+        if (isActive) {
+          refreshPeers().catch(() => {});
+          forceSyncNow().catch(() => {});
+        }
+      });
+    }
+
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      capHandle?.then((h) => h.remove()).catch(() => {});
+    };
+  }, [forceSyncNow, refreshPeers]);
 
   const handleOpenNewComposer = () => {
     setEditingHabit(null);
@@ -120,27 +148,29 @@ const CadenceShell: React.FC = () => {
         <>
           <AnimatePresence>
             {livePulse && (
-              <motion.button
-                key={livePulse.id}
-                type="button"
-                onClick={dismissLivePulse}
-                initial={{ opacity: 0, y: -12, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -10, scale: 0.96 }}
-                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                className="fixed top-4 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-sm px-lg py-sm rounded-full bg-light-surface-card/95 dark:bg-dark-surface-card/95 backdrop-blur-md border border-light-primary/45 dark:border-dark-signal/45 shadow-md max-w-[calc(100vw-32px)]"
-              >
-                <span className="relative flex h-2.5 w-2.5 flex-shrink-0">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-light-signal dark:bg-dark-signal opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-light-signal dark:bg-dark-signal" />
-                </span>
-                <span className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface truncate">
-                  {livePulse.kind === 'celebrate'
-                    ? `${livePulse.senderName} celebrated your momentum`
-                    : `${livePulse.senderName} sent a quiet pulse`}
-                  {livePulse.note ? ` · “${livePulse.note}”` : ''}
-                </span>
-              </motion.button>
+              <div className="fixed inset-x-md top-[max(14px,env(safe-area-inset-top,14px))] z-[60] flex justify-center pointer-events-none">
+                <motion.button
+                  key={livePulse.id}
+                  type="button"
+                  onClick={dismissLivePulse}
+                  initial={{ opacity: 0, y: -12, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -10, scale: 0.96 }}
+                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                  className="pointer-events-auto max-w-[440px] w-fit inline-flex items-center gap-sm px-lg py-sm rounded-2xl bg-light-surface-card/95 dark:bg-dark-surface-card/95 backdrop-blur-md border border-light-primary/45 dark:border-dark-signal/45 shadow-md"
+                >
+                  <span className="relative flex h-2.5 w-2.5 flex-shrink-0">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-light-signal dark:bg-dark-signal opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-light-signal dark:bg-dark-signal" />
+                  </span>
+                  <span className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface leading-snug text-left break-words">
+                    {livePulse.kind === 'celebrate'
+                      ? `${livePulse.senderName} celebrated your momentum`
+                      : `${livePulse.senderName} sent a quiet pulse`}
+                    {livePulse.note ? ` · “${livePulse.note}”` : ''}
+                  </span>
+                </motion.button>
+              </div>
             )}
           </AnimatePresence>
 

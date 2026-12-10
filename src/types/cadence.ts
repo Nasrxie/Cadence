@@ -129,6 +129,7 @@ export interface Habit {
   gracePerWeek: number;
   archived?: boolean;
   isPublic?: boolean;
+  reminderTime?: string;
   createdAt?: string;
 }
 

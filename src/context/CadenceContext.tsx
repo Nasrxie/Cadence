@@ -34,6 +34,12 @@ import {
   readPendingSync,
   syncStateDiffToCloud,
 } from '../lib/syncEngine';
+import {
+  clearOngoingRitualNotification,
+  notifyOngoingRitualPaused,
+  notifyOngoingRitualStart,
+  syncHabitReminders,
+} from '../lib/notifications';
 
 const STORAGE_KEY = 'cadence_pwa_v1_state';
 const SYNCED_USER_KEY = 'cadence_synced_user_v1';
@@ -116,6 +122,7 @@ export interface HabitDraftInput {
   unit: string;
   gracePerWeek: number;
   isPublic?: boolean;
+  reminderTime?: string;
 }
 
 export type SyncStatus = 'local' | 'syncing' | 'synced' | 'offline' | 'conflict' | 'error';
@@ -185,6 +192,7 @@ export const CadenceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [syncConflict, setSyncConflict] = useState<SyncConflictInfo | null>(null);
 
   const timerDateRef = useRef<string>(todayISO);
+  const timerEndsAtRef = useRef<number | null>(null);
   const stateRef = useRef<CadenceState>(state);
   const lastSyncedStateRef = useRef<CadenceState | null>(null);
   const hydratingRef = useRef<boolean>(false);
@@ -218,6 +226,11 @@ export const CadenceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   useEffect(() => {
     safeSetStorage(STORAGE_KEY, JSON.stringify(state));
   }, [state]);
+
+  // Sync scheduled daily habit reminders whenever habits change
+  useEffect(() => {
+    syncHabitReminders(state.habits).catch(() => {});
+  }, [state.habits]);
 
   const applyCloudSnapshotToState = useCallback(
     (snapshot: CloudSnapshot) => {
@@ -513,17 +526,26 @@ export const CadenceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     []
   );
 
-  // Live Ambient Timer interval
+  // Live Ambient Timer interval (timestamp-based so backgrounding never drifts)
   useEffect(() => {
     if (!activeTimer.habitId || !activeTimer.running) return;
-    const id = window.setInterval(() => {
+    if (!timerEndsAtRef.current) {
+      timerEndsAtRef.current = Date.now() + activeTimer.remainingSec * 1000;
+    }
+
+    const syncTick = () => {
+      const endsAt = timerEndsAtRef.current;
+      if (!endsAt) return;
+      const nextRemaining = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+
       setActiveTimer((prev) => {
         if (!prev.running || !prev.habitId) return prev;
-        if (prev.remainingSec <= 1) {
-          // Natural completion
+        if (nextRemaining <= 0) {
           const finishedHabitId = prev.habitId;
           const targetDate = timerDateRef.current;
+          timerEndsAtRef.current = null;
           playCalmChime();
+          clearOngoingRitualNotification().catch(() => {});
           setTimeout(() => {
             updateLog(targetDate, finishedHabitId, (log, habit) => ({
               ...log,
@@ -539,14 +561,24 @@ export const CadenceProvider: React.FC<{ children: React.ReactNode }> = ({ child
             running: false,
           };
         }
+        if (prev.remainingSec === nextRemaining) return prev;
         return {
           ...prev,
-          remainingSec: prev.remainingSec - 1,
+          remainingSec: nextRemaining,
         };
       });
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [activeTimer.habitId, activeTimer.running, updateLog]);
+    };
+
+    const id = window.setInterval(syncTick, 1000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') syncTick();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [activeTimer.habitId, activeTimer.running, activeTimer.remainingSec, updateLog]);
 
   const setTheme = useCallback((theme: ThemeMode) => {
     setState((prev) => ({
@@ -832,6 +864,7 @@ export const CadenceProvider: React.FC<{ children: React.ReactNode }> = ({ child
                     unit: draft.unit,
                     gracePerWeek: draft.gracePerWeek,
                     isPublic: draft.isPublic ?? h.isPublic,
+                    reminderTime: draft.reminderTime || undefined,
                   }
                 : h
             ),
@@ -854,6 +887,7 @@ export const CadenceProvider: React.FC<{ children: React.ReactNode }> = ({ child
           bestVelocity: 62.0,
           gracePerWeek: draft.gracePerWeek,
           isPublic: Boolean(draft.isPublic),
+          reminderTime: draft.reminderTime || undefined,
           createdAt: todayISO,
         };
 
@@ -916,7 +950,10 @@ export const CadenceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const startTimer = useCallback(
     (habit: Habit) => {
       const totalSec = Math.max(60, Math.round(habit.target * 60));
+      const endsAt = Date.now() + totalSec * 1000;
       timerDateRef.current = state.selectedDate || todayISO;
+      timerEndsAtRef.current = endsAt;
+      notifyOngoingRitualStart(habit.name, endsAt).catch(() => {});
       setActiveTimer({
         habitId: habit.id,
         totalSec,
@@ -928,16 +965,42 @@ export const CadenceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
 
   const pauseResumeTimer = useCallback(() => {
-    setActiveTimer((prev) => ({ ...prev, running: !prev.running }));
+    setActiveTimer((prev) => {
+      if (!prev.habitId) return prev;
+      const habit = stateRef.current.habits.find((h) => h.id === prev.habitId);
+      const habitName = habit?.name || 'Ritual';
+      if (prev.running) {
+        const remaining = timerEndsAtRef.current
+          ? Math.max(1, Math.ceil((timerEndsAtRef.current - Date.now()) / 1000))
+          : prev.remainingSec;
+        timerEndsAtRef.current = null;
+        notifyOngoingRitualPaused(habitName, remaining).catch(() => {});
+        return { ...prev, running: false, remainingSec: remaining };
+      } else {
+        const endsAt = Date.now() + prev.remainingSec * 1000;
+        timerEndsAtRef.current = endsAt;
+        notifyOngoingRitualStart(habitName, endsAt).catch(() => {});
+        return { ...prev, running: true };
+      }
+    });
   }, []);
 
   const extendTimer = useCallback((minutes: number) => {
     const deltaSec = minutes * 60;
-    setActiveTimer((prev) => ({
-      ...prev,
-      totalSec: prev.totalSec + deltaSec,
-      remainingSec: prev.remainingSec + deltaSec,
-    }));
+    setActiveTimer((prev) => {
+      const nextRemaining = prev.remainingSec + deltaSec;
+      if (prev.running && prev.habitId) {
+        const endsAt = Date.now() + nextRemaining * 1000;
+        timerEndsAtRef.current = endsAt;
+        const habit = stateRef.current.habits.find((h) => h.id === prev.habitId);
+        notifyOngoingRitualStart(habit?.name || 'Ritual', endsAt).catch(() => {});
+      }
+      return {
+        ...prev,
+        totalSec: prev.totalSec + deltaSec,
+        remainingSec: nextRemaining,
+      };
+    });
   }, []);
 
   const finishTimer = useCallback(
@@ -949,7 +1012,9 @@ export const CadenceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         1,
         Math.round((activeTimer.totalSec - activeTimer.remainingSec) / 60)
       );
+      timerEndsAtRef.current = null;
       playCalmChime();
+      clearOngoingRitualNotification().catch(() => {});
       updateLog(targetDate, targetId, (log, habit) => ({
         ...log,
         completed: true,
@@ -967,6 +1032,8 @@ export const CadenceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
 
   const cancelTimer = useCallback(() => {
+    timerEndsAtRef.current = null;
+    clearOngoingRitualNotification().catch(() => {});
     setActiveTimer({
       habitId: null,
       remainingSec: 0,

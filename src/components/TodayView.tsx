@@ -24,6 +24,11 @@ import { CloudSyncSection } from './CloudSyncSection';
 import { PartnerHeaderRing } from './PartnerHeaderRing';
 import { PartnerProfileModal } from './PartnerProfileModal';
 import { getThemeMeta } from '../engine/themes';
+import {
+  getNotificationPermission,
+  requestNotificationPermission,
+  syncHabitReminders,
+} from '../lib/notifications';
 
 interface TodayViewProps {
   onOpenComposer: () => void;
@@ -68,8 +73,13 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer, onOpenPeer
   const [showStudioPopover, setShowStudioPopover] = useState(false);
   const [profilePeerId, setProfilePeerId] = useState<string | null>(null);
   const [inviteSubmitting, setInviteSubmitting] = useState(false);
+  const [notifPerm, setNotifPerm] = useState<'granted' | 'denied' | 'prompt'>('prompt');
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const ribbonRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    getNotificationPermission().then(setNotifPerm).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (ribbonRef.current) {
@@ -151,14 +161,6 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer, onOpenPeer
             />
             <span>Studio</span>
           </button>
-
-          <PartnerHeaderRing
-            onOpenProfile={(peerId) => {
-              setShowStudioPopover(false);
-              setShowMomentumPopover(false);
-              setProfilePeerId(peerId);
-            }}
-          />
 
           <button
             type="button"
@@ -286,6 +288,32 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer, onOpenPeer
 
               <CloudSyncSection onFlashNotice={flashNotice} />
 
+              <button
+                type="button"
+                onClick={async () => {
+                  const ok = await requestNotificationPermission();
+                  setNotifPerm(ok ? 'granted' : 'denied');
+                  if (ok) {
+                    await syncHabitReminders(state.habits);
+                    flashNotice('Notifications enabled for reminders, timers & pulses.');
+                  } else {
+                    flashNotice('Notifications blocked in device settings.');
+                  }
+                }}
+                className="w-full text-left px-md py-sm rounded-md bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline font-body text-body-sm flex items-center justify-between"
+              >
+                <span>Alerts & Reminders</span>
+                <span
+                  className={`font-mono text-mono-sm ${
+                    notifPerm === 'granted'
+                      ? 'text-light-calm dark:text-dark-calm'
+                      : 'text-light-primary dark:text-dark-signal'
+                  }`}
+                >
+                  {notifPerm === 'granted' ? 'Enabled' : notifPerm === 'denied' ? 'Blocked' : 'Enable'}
+                </span>
+              </button>
+
               <ThemePicker compact />
 
               {isManor && (
@@ -382,17 +410,28 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer, onOpenPeer
 
         <AnimatePresence>
           {statusNotice && (
-            <motion.div
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-lg py-xs rounded-full bg-light-on-surface dark:bg-dark-on-surface text-light-surface dark:text-dark-surface font-label text-label-sm shadow-md"
-            >
-              {statusNotice}
-            </motion.div>
+            <div className="fixed inset-x-md top-[max(14px,env(safe-area-inset-top,14px))] z-[60] flex justify-center pointer-events-none">
+              <motion.div
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                className="pointer-events-auto max-w-[440px] w-fit px-lg py-xs rounded-2xl bg-light-on-surface dark:bg-dark-on-surface text-light-surface dark:text-dark-surface font-label text-label-sm shadow-md text-center leading-snug"
+              >
+                {statusNotice}
+              </motion.div>
+            </div>
           )}
         </AnimatePresence>
       </header>
+
+      {/* Story-Style Left-to-Right Accountability Circle */}
+      <PartnerHeaderRing
+        onOpenProfile={(peerId) => {
+          setShowStudioPopover(false);
+          setShowMomentumPopover(false);
+          setProfilePeerId(peerId);
+        }}
+      />
 
       {/* 2. 14-Day Temporal Ribbon */}
       <section aria-label="14-day temporal horizon" className="flex flex-col gap-sm min-w-0">
