@@ -99,26 +99,23 @@ export const PartnerProfileModal: React.FC<PartnerProfileModalProps> = ({
     getCooldownRemainingSec,
   } = usePeers();
 
-  const [selectedPeerId, setSelectedPeerId] = useState<string | null>(initialPeerId || null);
   const [feed, setFeed] = useState<PartnerPublicFeed>({ habits: [], notes: [] });
   const [loadingFeed, setLoadingFeed] = useState(false);
   const [feedError, setFeedError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [localToast, setLocalToast] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    if (initialPeerId && acceptedPeers.some((p) => p.userId === initialPeerId)) {
-      setSelectedPeerId(initialPeerId);
-      return;
-    }
-    if (!selectedPeerId || !acceptedPeers.some((p) => p.userId === selectedPeerId)) {
-      setSelectedPeerId(acceptedPeers[0]?.userId || null);
-    }
-  }, [acceptedPeers, initialPeerId, open, selectedPeerId]);
-
   const activePeer: PeerMember | null =
-    acceptedPeers.find((p) => p.userId === selectedPeerId) || acceptedPeers[0] || null;
+    (initialPeerId ? acceptedPeers.find((p) => p.userId === initialPeerId) : null) ||
+    acceptedPeers[0] ||
+    null;
+
+  useEffect(() => {
+    if (open) {
+      setFeed({ habits: [], notes: [] });
+      setFeedError(null);
+    }
+  }, [initialPeerId, open]);
 
   const loadFeed = useCallback(async () => {
     if (!open || !activePeer) return;
@@ -226,29 +223,6 @@ export const PartnerProfileModal: React.FC<PartnerProfileModalProps> = ({
             {localToast && (
               <div className="px-md py-xs rounded-full bg-light-on-surface dark:bg-dark-on-surface text-light-surface dark:text-dark-surface font-label text-label-sm self-center">
                 {localToast}
-              </div>
-            )}
-
-            {/* Multi-Partner Switcher */}
-            {acceptedPeers.length > 1 && (
-              <div className="flex items-center gap-xs overflow-x-auto no-scrollbar pb-xs">
-                {acceptedPeers.map((p) => {
-                  const selected = p.userId === activePeer.userId;
-                  return (
-                    <button
-                      key={p.linkId}
-                      type="button"
-                      onClick={() => setSelectedPeerId(p.userId)}
-                      className={`px-md py-xs rounded-full font-label text-label-sm whitespace-nowrap border transition-colors ${
-                        selected
-                          ? 'bg-light-on-surface dark:bg-dark-on-surface text-light-surface dark:text-dark-surface border-transparent'
-                          : 'border-light-outline dark:border-dark-outline text-light-ink-secondary dark:text-dark-ink-secondary'
-                      }`}
-                    >
-                      {p.displayName}
-                    </button>
-                  );
-                })}
               </div>
             )}
 
