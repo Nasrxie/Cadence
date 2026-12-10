@@ -4,20 +4,62 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
-import { PeerMember, PeerNudge, PeerNudgeKind } from '../types/cadence';
+import { RealtimeChannel } from '@supabase/supabase-js';
+import { Capacitor } from '@capacitor/core';
+import { App as CapacitorApp } from '@capacitor/app';
+import {
+  InvitePreview,
+  LivePulseSignal,
+  PeerLinkStatus,
+  PeerMember,
+  PeerNudge,
+  PeerNudgeKind,
+} from '../types/cadence';
 import { useAuth } from './AuthContext';
 import { useCadence } from './CadenceContext';
 import { supabase } from '../lib/supabase';
+import { generateUuid } from '../lib/syncEngine';
+import { triggerPulseHaptic } from '../lib/haptics';
+import {
+  extractInviteCodeFromUrl,
+  readPendingInviteCode,
+  savePendingInviteCode,
+} from '../lib/inviteLinks';
 import {
   acceptPeerInvite,
+  acknowledgeAllPeerNudges,
   acknowledgePeerNudge,
   connectPeerByInviteCode,
+  DbNudgeRow,
+  DbPresenceRow,
   fetchPeerCircle,
+  lookupInviteCode,
+  mapPresenceRow,
   removePeerConnection,
   sendPeerNudge,
 } from '../lib/peersApi';
+
+const PULSE_COOLDOWN_MS = 2 * 60 * 1000;
+
+export interface PendingInviteState {
+  code: string;
+  preview: InvitePreview | null;
+  loading: boolean;
+  error: string | null;
+}
+
+interface BroadcastPulsePayload {
+  id: string;
+  senderId: string;
+  senderName: string;
+  recipientId: string;
+  kind: PeerNudgeKind;
+  note?: string;
+  sentAt: number;
+}
 
 interface PeerContextValue {
   loading: boolean;
@@ -26,19 +68,28 @@ interface PeerContextValue {
   incomingRequests: PeerMember[];
   outgoingRequests: PeerMember[];
   incomingNudges: PeerNudge[];
+  unreadOfflineNudges: PeerNudge[];
   unreadCount: number;
+  livePulse: LivePulseSignal | null;
+  pulsedPeerId: string | null;
+  pendingInvite: PendingInviteState | null;
   refreshPeers: () => Promise<void>;
-  inviteByCode: (code: string) => Promise<'pending' | 'accepted'>;
+  inviteByCode: (code: string) => Promise<PeerLinkStatus>;
+  confirmPendingInvite: () => Promise<PeerLinkStatus | null>;
+  dismissPendingInvite: () => void;
   acceptRequest: (linkId: string) => Promise<void>;
   removeLink: (linkId: string) => Promise<void>;
   nudgePeer: (recipientId: string, kind: PeerNudgeKind, note?: string) => Promise<void>;
+  getCooldownRemainingSec: (recipientId: string) => number;
   acknowledgeNudge: (nudgeId: string) => Promise<void>;
+  acknowledgeAllUnread: () => Promise<void>;
+  dismissLivePulse: () => void;
 }
 
 const PeerContext = createContext<PeerContextValue | null>(null);
 
 export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { configured, user } = useAuth();
+  const { configured, user, profile } = useAuth();
   const { todayISO } = useCadence();
 
   const [loading, setLoading] = useState(false);
@@ -47,7 +98,125 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [incomingRequests, setIncomingRequests] = useState<PeerMember[]>([]);
   const [outgoingRequests, setOutgoingRequests] = useState<PeerMember[]>([]);
   const [incomingNudges, setIncomingNudges] = useState<PeerNudge[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const [livePulse, setLivePulse] = useState<LivePulseSignal | null>(null);
+  const [pulsedPeerId, setPulsedPeerId] = useState<string | null>(null);
+  const [pendingInviteCode, setPendingInviteCode] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const fromUrl = extractInviteCodeFromUrl(window.location.href);
+    if (fromUrl) {
+      savePendingInviteCode(fromUrl);
+      try {
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete('invite');
+        cleanUrl.searchParams.delete('code');
+        if (/^\/invite\/[A-Za-z0-9-]+/i.test(cleanUrl.pathname)) {
+          cleanUrl.pathname = '/';
+        }
+        window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+      } catch {
+        // Ignore history errors
+      }
+      return fromUrl;
+    }
+    return readPendingInviteCode();
+  });
+  const [pendingInvite, setPendingInvite] = useState<PendingInviteState | null>(null);
+  const [cooldownTick, setCooldownTick] = useState(0);
+
+  const broadcastChannelsRef = useRef<Map<string, RealtimeChannel>>(new Map());
+  const seenPulseIdsRef = useRef<Set<string>>(new Set());
+  const lastSentByPeerRef = useRef<Record<string, number>>({});
+  const livePulseTimerRef = useRef<number | null>(null);
+  const acceptedPeersRef = useRef<PeerMember[]>([]);
+  acceptedPeersRef.current = acceptedPeers;
+
+  // Listen for native deep-link invite URLs on Android Capacitor
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const capture = (rawUrl: string) => {
+      const code = extractInviteCodeFromUrl(rawUrl);
+      if (code) {
+        savePendingInviteCode(code);
+        setPendingInviteCode(code);
+      }
+    };
+
+    const listener = CapacitorApp.addListener('appUrlOpen', ({ url }) => capture(url));
+    CapacitorApp.getLaunchUrl()
+      .then((res) => {
+        if (res?.url) capture(res.url);
+      })
+      .catch(() => {});
+
+    return () => {
+      listener.then((h) => h.remove()).catch(() => {});
+    };
+  }, []);
+
+  // Resolve pending invite preview once signed in
+  useEffect(() => {
+    if (!pendingInviteCode) {
+      setPendingInvite(null);
+      return;
+    }
+
+    if (!configured || !user?.id) {
+      setPendingInvite({
+        code: pendingInviteCode,
+        preview: null,
+        loading: false,
+        error: null,
+      });
+      return;
+    }
+
+    let cancelled = false;
+    setPendingInvite({
+      code: pendingInviteCode,
+      preview: null,
+      loading: true,
+      error: null,
+    });
+
+    lookupInviteCode(pendingInviteCode)
+      .then((preview) => {
+        if (cancelled) return;
+        if (!preview) {
+          setPendingInvite({
+            code: pendingInviteCode,
+            preview: null,
+            loading: false,
+            error: 'No Cadence profile matches that invite link.',
+          });
+          return;
+        }
+        if (preview.id === user.id) {
+          savePendingInviteCode(null);
+          setPendingInviteCode(null);
+          setPendingInvite(null);
+          return;
+        }
+        setPendingInvite({
+          code: pendingInviteCode,
+          preview,
+          loading: false,
+          error: null,
+        });
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setPendingInvite({
+          code: pendingInviteCode,
+          preview: null,
+          loading: false,
+          error: err instanceof Error ? err.message : 'Unable to verify invite link.',
+        });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [configured, pendingInviteCode, user?.id]);
 
   const refreshPeers = useCallback(async () => {
     if (!configured || !user?.id) {
@@ -55,7 +224,6 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIncomingRequests([]);
       setOutgoingRequests([]);
       setIncomingNudges([]);
-      setUnreadCount(0);
       setError(null);
       return;
     }
@@ -67,7 +235,6 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIncomingRequests(snap.incomingRequests);
       setOutgoingRequests(snap.outgoingRequests);
       setIncomingNudges(snap.incomingNudges);
-      setUnreadCount(snap.unreadCount);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load peers');
     } finally {
@@ -89,12 +256,92 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => window.removeEventListener('focus', onFocus);
   }, [configured, refreshPeers, user?.id]);
 
-  // Live subscription when Realtime is active
+  const triggerIncomingLivePulse = useCallback((signal: LivePulseSignal) => {
+    if (seenPulseIdsRef.current.has(signal.id)) return;
+    seenPulseIdsRef.current.add(signal.id);
+
+    triggerPulseHaptic('receive').catch(() => {});
+    setLivePulse(signal);
+    setPulsedPeerId(signal.senderId);
+
+    if (livePulseTimerRef.current) {
+      window.clearTimeout(livePulseTimerRef.current);
+    }
+    livePulseTimerRef.current = window.setTimeout(() => {
+      setLivePulse((cur) => (cur?.id === signal.id ? null : cur));
+      setPulsedPeerId((cur) => (cur === signal.senderId ? null : cur));
+    }, 4200);
+  }, []);
+
+  // Ephemeral Broadcast channels per accepted link for sub-200ms pulse delivery
+  const acceptedLinkKey = useMemo(
+    () =>
+      acceptedPeers
+        .map((p) => p.linkId)
+        .sort()
+        .join(','),
+    [acceptedPeers]
+  );
+
+  useEffect(() => {
+    if (!supabase || !configured || !user?.id || !acceptedLinkKey) {
+      broadcastChannelsRef.current.clear();
+      return;
+    }
+
+    const client = supabase;
+    const linkIds = acceptedLinkKey.split(',').filter(Boolean);
+    const activeChannels = new Map<string, RealtimeChannel>();
+
+    for (const linkId of linkIds) {
+      const ch = client
+        .channel(`cadence:peer:${linkId}`, {
+          config: {
+            broadcast: { self: false, ack: false },
+          },
+        })
+        .on('broadcast', { event: 'pulse' }, ({ payload }) => {
+          const msg = payload as BroadcastPulsePayload | undefined;
+          if (!msg || msg.recipientId !== user.id) return;
+          const matchedPeer = acceptedPeersRef.current.find((p) => p.userId === msg.senderId);
+          if (!matchedPeer) return;
+
+          triggerIncomingLivePulse({
+            id: msg.id,
+            senderId: msg.senderId,
+            senderName: matchedPeer.displayName || msg.senderName || 'Partner',
+            kind: msg.kind || 'ping',
+            note: msg.note,
+            receivedAt: Date.now(),
+          });
+
+          // Mark async DB row as read once it finishes committing so it doesn't appear as offline-missed
+          window.setTimeout(() => {
+            acknowledgePeerNudge(msg.id).catch(() => {});
+          }, 1200);
+        })
+        .subscribe();
+
+      activeChannels.set(linkId, ch);
+    }
+
+    broadcastChannelsRef.current = activeChannels;
+
+    return () => {
+      for (const ch of activeChannels.values()) {
+        client.removeChannel(ch).catch(() => {});
+      }
+      broadcastChannelsRef.current = new Map();
+    };
+  }, [acceptedLinkKey, configured, triggerIncomingLivePulse, user?.id]);
+
+  // Postgres Changes subscription for peer_links, daily_presence (live header rings), and peer_nudges
   useEffect(() => {
     if (!supabase || !configured || !user?.id) return;
     const client = supabase;
+
     const channel = client
-      .channel(`peer-circle-${user.id}`)
+      .channel(`peer-db-${user.id}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'peer_links' },
@@ -104,9 +351,92 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
       )
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'peer_nudges' },
-        () => {
-          refreshPeers().catch(() => {});
+        { event: '*', schema: 'public', table: 'daily_presence' },
+        (payload) => {
+          const row = (payload.new || payload.old) as DbPresenceRow | undefined;
+          if (!row || row.user_id === user.id) return;
+          if (!acceptedPeersRef.current.some((p) => p.userId === row.user_id)) return;
+
+          const mapped = mapPresenceRow(row);
+          setAcceptedPeers((prev) =>
+            prev.map((peer) => {
+              if (peer.userId !== row.user_id) return peer;
+              const nextRecent = peer.recentPresence.filter((d) => d.dateISO !== mapped.dateISO);
+              nextRecent.push(mapped);
+              nextRecent.sort((a, b) => a.dateISO.localeCompare(b.dateISO));
+              return {
+                ...peer,
+                todayPresence: mapped.dateISO === todayISO ? mapped : peer.todayPresence,
+                recentPresence: nextRecent.slice(-7),
+              };
+            })
+          );
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'peer_nudges',
+          filter: `recipient_id=eq.${user.id}`,
+        },
+        (payload) => {
+          const row = payload.new as DbNudgeRow | undefined;
+          if (!row) return;
+
+          if (seenPulseIdsRef.current.has(row.id)) {
+            // Already delivered via Realtime Broadcast — quietly mark read
+            acknowledgePeerNudge(row.id).catch(() => {});
+            return;
+          }
+
+          const sender = acceptedPeersRef.current.find((p) => p.userId === row.sender_id);
+          const senderName = sender?.displayName || 'Partner';
+
+          triggerIncomingLivePulse({
+            id: row.id,
+            senderId: row.sender_id,
+            senderName,
+            kind: row.kind,
+            note: row.note || undefined,
+            receivedAt: Date.now(),
+          });
+
+          setIncomingNudges((prev) => {
+            if (prev.some((n) => n.id === row.id)) return prev;
+            return [
+              {
+                id: row.id,
+                senderId: row.sender_id,
+                recipientId: row.recipient_id,
+                senderName,
+                kind: row.kind,
+                note: row.note || '',
+                readAt: new Date().toISOString(),
+                createdAt: row.created_at,
+              },
+              ...prev,
+            ];
+          });
+
+          acknowledgePeerNudge(row.id).catch(() => {});
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'peer_nudges',
+          filter: `recipient_id=eq.${user.id}`,
+        },
+        (payload) => {
+          const row = payload.new as DbNudgeRow | undefined;
+          if (!row) return;
+          setIncomingNudges((prev) =>
+            prev.map((n) => (n.id === row.id ? { ...n, readAt: row.read_at } : n))
+          );
         }
       )
       .subscribe();
@@ -114,7 +444,19 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => {
       client.removeChannel(channel).catch(() => {});
     };
-  }, [configured, refreshPeers, user?.id]);
+  }, [configured, refreshPeers, todayISO, triggerIncomingLivePulse, user?.id]);
+
+  // Periodically refresh cooldown labels when active
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const now = Date.now();
+      const anyActive = Object.values(lastSentByPeerRef.current).some(
+        (ts) => now - ts < PULSE_COOLDOWN_MS
+      );
+      if (anyActive) setCooldownTick((t) => t + 1);
+    }, 10000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const inviteByCode = useCallback(
     async (code: string) => {
@@ -124,6 +466,21 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
     },
     [refreshPeers]
   );
+
+  const confirmPendingInvite = useCallback(async () => {
+    if (!pendingInvite?.code) return null;
+    const status = await inviteByCode(pendingInvite.code);
+    savePendingInviteCode(null);
+    setPendingInviteCode(null);
+    setPendingInvite(null);
+    return status;
+  }, [inviteByCode, pendingInvite?.code]);
+
+  const dismissPendingInvite = useCallback(() => {
+    savePendingInviteCode(null);
+    setPendingInviteCode(null);
+    setPendingInvite(null);
+  }, []);
 
   const acceptRequest = useCallback(
     async (linkId: string) => {
@@ -141,24 +498,106 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [refreshPeers]
   );
 
+  const getCooldownRemainingSec = useCallback(
+    (recipientId: string) => {
+      void cooldownTick;
+      const last = lastSentByPeerRef.current[recipientId];
+      if (!last) return 0;
+      const remaining = Math.ceil((PULSE_COOLDOWN_MS - (Date.now() - last)) / 1000);
+      return remaining > 0 ? remaining : 0;
+    },
+    [cooldownTick]
+  );
+
   const nudgePeer = useCallback(
     async (recipientId: string, kind: PeerNudgeKind, note?: string) => {
       if (!user?.id) throw new Error('Sign in required');
-      await sendPeerNudge(user.id, recipientId, kind, note);
+      const peer = acceptedPeersRef.current.find((p) => p.userId === recipientId);
+      if (!peer) throw new Error('Partner link not found');
+      if (peer.todayPresence?.isRestDay) {
+        throw new Error(`${peer.displayName} is resting today — pulses are paused.`);
+      }
+
+      const last = lastSentByPeerRef.current[recipientId];
+      if (last && Date.now() - last < PULSE_COOLDOWN_MS) {
+        const mins = Math.max(1, Math.ceil((PULSE_COOLDOWN_MS - (Date.now() - last)) / 60000));
+        throw new Error(`Pulse sent gently — wait ~${mins}m before pulsing again.`);
+      }
+
+      const nudgeId = generateUuid();
+      lastSentByPeerRef.current[recipientId] = Date.now();
+      setCooldownTick((t) => t + 1);
+
+      // 1. Immediate haptic + Ephemeral WebSocket Broadcast (~50-150ms)
+      triggerPulseHaptic('send').catch(() => {});
+
+      const channel = broadcastChannelsRef.current.get(peer.linkId);
+      const payload: BroadcastPulsePayload = {
+        id: nudgeId,
+        senderId: user.id,
+        senderName: profile?.displayName || 'Partner',
+        recipientId,
+        kind,
+        note: note?.trim() || undefined,
+        sentAt: Date.now(),
+      };
+
+      if (channel) {
+        channel
+          .send({
+            type: 'broadcast',
+            event: 'pulse',
+            payload,
+          })
+          .catch(() => {});
+      }
+
+      // 2. Async background Postgres INSERT for offline persistence
+      sendPeerNudge({
+        id: nudgeId,
+        senderId: user.id,
+        recipientId,
+        kind,
+        targetDate: todayISO,
+        note,
+      }).catch((err) => {
+        // Roll back cooldown if DB guard rejected it (e.g., partner just toggled Rest Day)
+        delete lastSentByPeerRef.current[recipientId];
+        setCooldownTick((t) => t + 1);
+        setError(err instanceof Error ? err.message : 'Unable to save pulse');
+      });
     },
-    [user?.id]
+    [profile?.displayName, todayISO, user?.id]
   );
 
-  const acknowledgeNudge = useCallback(
-    async (nudgeId: string) => {
-      await acknowledgePeerNudge(nudgeId);
-      setIncomingNudges((prev) =>
-        prev.map((n) => (n.id === nudgeId ? { ...n, readAt: new Date().toISOString() } : n))
-      );
-      setUnreadCount((c) => Math.max(0, c - 1));
-    },
-    []
+  const acknowledgeNudge = useCallback(async (nudgeId: string) => {
+    setIncomingNudges((prev) =>
+      prev.map((n) => (n.id === nudgeId ? { ...n, readAt: new Date().toISOString() } : n))
+    );
+    await acknowledgePeerNudge(nudgeId);
+  }, []);
+
+  const unreadOfflineNudges = useMemo(
+    () => incomingNudges.filter((n) => !n.readAt),
+    [incomingNudges]
   );
+
+  const acknowledgeAllUnread = useCallback(async () => {
+    const ids = incomingNudges.filter((n) => !n.readAt).map((n) => n.id);
+    if (ids.length === 0) return;
+    const nowIso = new Date().toISOString();
+    setIncomingNudges((prev) =>
+      prev.map((n) => (ids.includes(n.id) ? { ...n, readAt: nowIso } : n))
+    );
+    await acknowledgeAllPeerNudges(ids);
+  }, [incomingNudges]);
+
+  const dismissLivePulse = useCallback(() => {
+    setLivePulse(null);
+    setPulsedPeerId(null);
+  }, []);
+
+  const unreadCount = incomingRequests.length + unreadOfflineNudges.length;
 
   const value = useMemo<PeerContextValue>(
     () => ({
@@ -168,28 +607,46 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
       incomingRequests,
       outgoingRequests,
       incomingNudges,
+      unreadOfflineNudges,
       unreadCount,
+      livePulse,
+      pulsedPeerId,
+      pendingInvite,
       refreshPeers,
       inviteByCode,
+      confirmPendingInvite,
+      dismissPendingInvite,
       acceptRequest,
       removeLink,
       nudgePeer,
+      getCooldownRemainingSec,
       acknowledgeNudge,
+      acknowledgeAllUnread,
+      dismissLivePulse,
     }),
     [
-      acceptedPeers,
       acceptRequest,
+      acceptedPeers,
+      acknowledgeAllUnread,
       acknowledgeNudge,
+      confirmPendingInvite,
+      dismissLivePulse,
+      dismissPendingInvite,
       error,
+      getCooldownRemainingSec,
       incomingNudges,
       incomingRequests,
       inviteByCode,
+      livePulse,
       loading,
       nudgePeer,
       outgoingRequests,
+      pendingInvite,
+      pulsedPeerId,
       refreshPeers,
       removeLink,
       unreadCount,
+      unreadOfflineNudges,
     ]
   );
 

@@ -1,4 +1,5 @@
 import {
+  InvitePreview,
   PeerLinkStatus,
   PeerMember,
   PeerNudge,
@@ -23,7 +24,7 @@ interface DbProfileRow {
   avatar_hue: string;
 }
 
-interface DbPresenceRow {
+export interface DbPresenceRow {
   user_id: string;
   date_iso: string;
   composite_score: number;
@@ -34,7 +35,7 @@ interface DbPresenceRow {
   updated_at: string;
 }
 
-interface DbNudgeRow {
+export interface DbNudgeRow {
   id: string;
   sender_id: string;
   recipient_id: string;
@@ -52,7 +53,7 @@ export interface PeerCircleSnapshot {
   unreadCount: number;
 }
 
-function mapPresence(row: DbPresenceRow): PeerPresenceDay {
+export function mapPresenceRow(row: DbPresenceRow): PeerPresenceDay {
   return {
     dateISO: row.date_iso,
     compositeScore: Number(row.composite_score ?? 0),
@@ -134,7 +135,7 @@ export async function fetchPeerCircle(
   const presenceByUser = new Map<string, PeerPresenceDay[]>();
   for (const row of (presenceRes.data || []) as DbPresenceRow[]) {
     const list = presenceByUser.get(row.user_id) || [];
-    list.push(mapPresence(row));
+    list.push(mapPresenceRow(row));
     presenceByUser.set(row.user_id, list);
   }
 
@@ -194,6 +195,23 @@ export async function fetchPeerCircle(
   };
 }
 
+export async function lookupInviteCode(code: string): Promise<InvitePreview | null> {
+  if (!supabase) throw new Error('Supabase is not configured');
+  const { data, error } = await supabase.rpc('lookup_invite_code', {
+    code: code.trim(),
+  });
+  if (error) throw new Error(error.message || 'Unable to verify invite code');
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row) return null;
+  const typed = row as DbProfileRow;
+  return {
+    id: typed.id,
+    displayName: typed.display_name?.trim() || 'Cadence Member',
+    inviteCode: typed.invite_code,
+    avatarHue: typed.avatar_hue || 'terracotta',
+  };
+}
+
 export async function connectPeerByInviteCode(
   inviteCode: string
 ): Promise<{ status: PeerLinkStatus }> {
@@ -221,18 +239,22 @@ export async function removePeerConnection(linkId: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
-export async function sendPeerNudge(
-  senderId: string,
-  recipientId: string,
-  kind: PeerNudgeKind,
-  note?: string
-): Promise<void> {
+export async function sendPeerNudge(params: {
+  id: string;
+  senderId: string;
+  recipientId: string;
+  kind: PeerNudgeKind;
+  targetDate: string;
+  note?: string;
+}): Promise<void> {
   if (!supabase) throw new Error('Supabase is not configured');
-  const cleanNote = (note || '').trim().slice(0, 140);
+  const cleanNote = (params.note || '').trim().slice(0, 140);
   const { error } = await supabase.from('peer_nudges').insert({
-    sender_id: senderId,
-    recipient_id: recipientId,
-    kind,
+    id: params.id,
+    sender_id: params.senderId,
+    recipient_id: params.recipientId,
+    kind: params.kind,
+    target_date: params.targetDate,
     note: cleanNote,
   });
   if (error) throw new Error(error.message);
@@ -244,5 +266,14 @@ export async function acknowledgePeerNudge(nudgeId: string): Promise<void> {
     .from('peer_nudges')
     .update({ read_at: new Date().toISOString() })
     .eq('id', nudgeId);
+  if (error) throw new Error(error.message);
+}
+
+export async function acknowledgeAllPeerNudges(nudgeIds: string[]): Promise<void> {
+  if (!supabase || nudgeIds.length === 0) return;
+  const { error } = await supabase
+    .from('peer_nudges')
+    .update({ read_at: new Date().toISOString() })
+    .in('id', nudgeIds);
   if (error) throw new Error(error.message);
 }

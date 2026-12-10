@@ -3,7 +3,7 @@ import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { AppView, Habit } from './types/cadence';
 import { CadenceProvider, useCadence } from './context/CadenceContext';
 import { AuthProvider } from './context/AuthContext';
-import { PeerProvider } from './context/PeerContext';
+import { PeerProvider, usePeers } from './context/PeerContext';
 import { TodayView } from './components/TodayView';
 import { getThemeMeta } from './engine/themes';
 import { DynamicsView } from './components/DynamicsView';
@@ -69,6 +69,7 @@ const BootSplash: React.FC<{ signalHex: string; calmHex: string }> = ({
 
 const CadenceShell: React.FC = () => {
   const { state, setSelectedDate } = useCadence();
+  const { livePulse, dismissLivePulse } = usePeers();
   const [activeView, setActiveView] = useState<AppView>('today');
   const [composerOpen, setComposerOpen] = useState(false);
   const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
@@ -117,6 +118,32 @@ const CadenceShell: React.FC = () => {
 
       {!showSplash && (
         <>
+          <AnimatePresence>
+            {livePulse && (
+              <motion.button
+                key={livePulse.id}
+                type="button"
+                onClick={dismissLivePulse}
+                initial={{ opacity: 0, y: -12, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -10, scale: 0.96 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                className="fixed top-4 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-sm px-lg py-sm rounded-full bg-light-surface-card/95 dark:bg-dark-surface-card/95 backdrop-blur-md border border-light-primary/45 dark:border-dark-signal/45 shadow-md max-w-[calc(100vw-32px)]"
+              >
+                <span className="relative flex h-2.5 w-2.5 flex-shrink-0">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-light-signal dark:bg-dark-signal opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-light-signal dark:bg-dark-signal" />
+                </span>
+                <span className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface truncate">
+                  {livePulse.kind === 'celebrate'
+                    ? `${livePulse.senderName} celebrated your momentum`
+                    : `${livePulse.senderName} sent a quiet pulse`}
+                  {livePulse.note ? ` · “${livePulse.note}”` : ''}
+                </span>
+              </motion.button>
+            )}
+          </AnimatePresence>
+
           {state.wireframeMode && (
             <div className="sticky top-0 z-30 bg-light-surface-well/90 dark:bg-dark-surface-well/90 backdrop-blur-sm border-b border-light-outline dark:border-dark-outline px-xl py-xs flex items-center justify-between">
               <span className="font-mono text-mono-sm text-light-primary dark:text-dark-signal">
@@ -143,7 +170,10 @@ const CadenceShell: React.FC = () => {
                   exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                 >
-                  <TodayView onOpenComposer={handleOpenNewComposer} />
+                  <TodayView
+                    onOpenComposer={handleOpenNewComposer}
+                    onOpenPeers={() => setActiveView('peers')}
+                  />
                 </motion.div>
               )}
               {activeView === 'dynamics' && (

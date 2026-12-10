@@ -50,6 +50,22 @@ export interface PeerNudge {
   createdAt: string;
 }
 
+export interface LivePulseSignal {
+  id: string;
+  senderId: string;
+  senderName: string;
+  kind: PeerNudgeKind;
+  note?: string;
+  receivedAt: number;
+}
+
+export interface InvitePreview {
+  id: string;
+  displayName: string;
+  inviteCode: string;
+  avatarHue: string;
+}
+
 export type JournalMood = 'Grounded' | 'Clear' | 'Quiet' | 'Restless' | 'Tired';
 
 export interface JournalEntry {

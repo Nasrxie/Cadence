@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Plus, Shield, Sparkles } from 'lucide-react';
+import { Plus, Shield, Sparkles, UserPlus, Check, X } from 'lucide-react';
 import { CircadianWindow, PhaseFilter } from '../types/cadence';
+import { useAuth } from '../context/AuthContext';
 import { useCadence } from '../context/CadenceContext';
+import { usePeers } from '../context/PeerContext';
 import {
   addDays,
   formatDateEditorial,
@@ -19,16 +21,19 @@ import {
 import { HabitCard } from './HabitCard';
 import { ThemePicker } from './ThemePicker';
 import { CloudSyncSection } from './CloudSyncSection';
+import { PartnerHeaderRing } from './PartnerHeaderRing';
 import { getThemeMeta } from '../engine/themes';
 
 interface TodayViewProps {
   onOpenComposer: () => void;
+  onOpenPeers: () => void;
 }
 
 const PHASES: PhaseFilter[] = ['All', 'Morning', 'Midday', 'Evening', 'Anytime'];
 const WINDOWS: CircadianWindow[] = ['Morning', 'Midday', 'Evening', 'Anytime'];
 
-export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer }) => {
+export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer, onOpenPeers }) => {
+  const { user } = useAuth();
   const {
     state,
     todayISO,
@@ -47,9 +52,21 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer }) => {
     clearSeedData,
     loadStarterPack,
   } = useCadence();
+  const {
+    incomingRequests,
+    unreadOfflineNudges,
+    pendingInvite,
+    confirmPendingInvite,
+    dismissPendingInvite,
+    acceptRequest,
+    removeLink,
+    acknowledgeAllUnread,
+  } = usePeers();
 
   const [showMomentumPopover, setShowMomentumPopover] = useState(false);
   const [showStudioPopover, setShowStudioPopover] = useState(false);
+  const [showPartnerPopover, setShowPartnerPopover] = useState(false);
+  const [inviteSubmitting, setInviteSubmitting] = useState(false);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const ribbonRef = useRef<HTMLDivElement | null>(null);
 
@@ -117,6 +134,7 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer }) => {
             onClick={() => {
               setShowStudioPopover((v) => !v);
               setShowMomentumPopover(false);
+              setShowPartnerPopover(false);
             }}
             className="inline-flex items-center gap-xs px-sm sm:px-md py-xs rounded-full bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline font-label text-label-sm text-light-on-surface-well dark:text-dark-on-surface-well transition-colors hover:border-light-ink-muted dark:hover:border-dark-ink-muted"
           >
@@ -134,11 +152,24 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer }) => {
             <span>Studio</span>
           </button>
 
+          <PartnerHeaderRing
+            open={showPartnerPopover}
+            onToggleOpen={() => {
+              setShowPartnerPopover((v) => !v);
+              setShowStudioPopover(false);
+              setShowMomentumPopover(false);
+            }}
+            onClose={() => setShowPartnerPopover(false)}
+            onOpenPeers={onOpenPeers}
+            onFlashNotice={flashNotice}
+          />
+
           <button
             type="button"
             onClick={() => {
               setShowMomentumPopover((v) => !v);
               setShowStudioPopover(false);
+              setShowPartnerPopover(false);
             }}
             aria-label={`Composite ${useManorVocab ? 'Devotion' : 'Momentum'} Score`}
             className="flex items-center gap-xs sm:gap-sm px-sm sm:px-md py-xs rounded-full bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline hover:border-light-ink-muted dark:hover:border-dark-ink-muted transition-colors"
@@ -494,6 +525,140 @@ export const TodayView: React.FC<TodayViewProps> = ({ onOpenComposer }) => {
           {state.hideSettled ? 'Show all' : 'Hide settled'}
         </button>
       </section>
+
+      {/* Pending Invite Link Confirmation */}
+      {pendingInvite && (
+        <section className="px-lg py-md rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex flex-col sm:flex-row sm:items-center justify-between gap-md">
+          <div className="flex items-start gap-sm min-w-0">
+            <UserPlus className="w-4 h-4 text-light-primary dark:text-dark-signal flex-shrink-0 mt-0.5" />
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <span className="font-label text-label-sm uppercase tracking-wider text-light-ink-secondary dark:text-dark-ink-secondary">
+                Partner Invite · {pendingInvite.code}
+              </span>
+              {!user ? (
+                <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                  Sign in via Studio or Peers to connect with this invite link.
+                </p>
+              ) : pendingInvite.loading ? (
+                <p className="font-body text-body-sm text-light-ink-secondary dark:text-dark-ink-secondary">
+                  Verifying invite…
+                </p>
+              ) : pendingInvite.error ? (
+                <p className="font-body text-body-sm text-tertiary-40 dark:text-dark-caution">
+                  {pendingInvite.error}
+                </p>
+              ) : (
+                <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                  Connect with <span className="font-semibold">{pendingInvite.preview?.displayName}</span> for quiet accountability?
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center gap-xs flex-shrink-0">
+            {!user ? (
+              <button
+                type="button"
+                onClick={() => setShowStudioPopover(true)}
+                className="px-md py-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm"
+              >
+                Sign in
+              </button>
+            ) : pendingInvite.preview ? (
+              <button
+                type="button"
+                disabled={inviteSubmitting}
+                onClick={async () => {
+                  setInviteSubmitting(true);
+                  try {
+                    const status = await confirmPendingInvite();
+                    flashNotice(
+                      status === 'accepted'
+                        ? `Connected with ${pendingInvite.preview?.displayName}.`
+                        : `Request sent to ${pendingInvite.preview?.displayName}.`
+                    );
+                  } catch (err) {
+                    flashNotice(err instanceof Error ? err.message : 'Unable to send invite.');
+                  } finally {
+                    setInviteSubmitting(false);
+                  }
+                }}
+                className="px-md py-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm disabled:opacity-50"
+              >
+                {inviteSubmitting ? 'Sending…' : 'Send Request'}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={dismissPendingInvite}
+              aria-label="Dismiss invite"
+              className="p-xs rounded-full text-light-ink-muted dark:text-dark-ink-muted hover:text-light-on-surface"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* Incoming 1-Tap Partner Approvals */}
+      {incomingRequests.map((req) => (
+        <section
+          key={req.linkId}
+          className="px-lg py-md rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex items-center justify-between gap-md flex-wrap"
+        >
+          <div className="flex items-center gap-sm min-w-0">
+            <UserPlus className="w-4 h-4 text-light-primary dark:text-dark-signal flex-shrink-0" />
+            <span className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+              <span className="font-semibold">{req.displayName}</span> wants to share daily cadence.
+            </span>
+          </div>
+          <div className="flex items-center gap-xs flex-shrink-0">
+            <button
+              type="button"
+              onClick={() =>
+                acceptRequest(req.linkId)
+                  .then(() => flashNotice(`Connected with ${req.displayName}.`))
+                  .catch((e) => flashNotice(e.message))
+              }
+              className="px-md py-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm"
+            >
+              Accept
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                removeLink(req.linkId)
+                  .then(() => flashNotice('Invite declined.'))
+                  .catch((e) => flashNotice(e.message))
+              }
+              className="px-md py-xs rounded-full border border-light-outline dark:border-dark-outline font-label text-label-sm text-light-ink-secondary dark:text-dark-ink-secondary"
+            >
+              Decline
+            </button>
+          </div>
+        </section>
+      ))}
+
+      {/* Quiet Offline Pulse Summary ("while you were away") */}
+      {unreadOfflineNudges.length > 0 && (
+        <section className="px-lg py-md rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-primary/35 dark:border-dark-signal/35 flex items-center justify-between gap-md">
+          <div className="flex items-center gap-sm min-w-0">
+            <span className="w-2 h-2 rounded-full bg-light-signal dark:bg-dark-signal flex-shrink-0" />
+            <span className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+              {unreadOfflineNudges.length === 1
+                ? `${unreadOfflineNudges[0].senderName} sent a quiet pulse while you were away.`
+                : `${unreadOfflineNudges.length} quiet pulses received while you were away.`}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => acknowledgeAllUnread().catch(() => {})}
+            className="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline font-label text-label-sm text-light-on-surface dark:text-dark-on-surface flex-shrink-0"
+          >
+            <Check className="w-3 h-3 text-light-calm dark:text-dark-calm" />
+            <span>Acknowledge</span>
+          </button>
+        </section>
+      )}
 
       {/* Cloud Merge Prompt (if local custom data collides with existing cloud data) */}
       {syncConflict && (

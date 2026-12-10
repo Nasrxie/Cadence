@@ -22,6 +22,7 @@ import { usePeers } from '../context/PeerContext';
 import { addDays, formatShortDate } from '../engine/dateUtils';
 import { computeCompositeMomentum, getDayIntensity } from '../engine/momentum';
 import { getThemeMeta } from '../engine/themes';
+import { buildShareableInviteUrl } from '../lib/inviteLinks';
 import { CloudSyncSection } from './CloudSyncSection';
 import { ThemePicker } from './ThemePicker';
 
@@ -50,11 +51,15 @@ export const PeersView: React.FC = () => {
     incomingRequests,
     outgoingRequests,
     incomingNudges,
+    pendingInvite,
+    confirmPendingInvite,
+    dismissPendingInvite,
     refreshPeers,
     inviteByCode,
     acceptRequest,
     removeLink,
     nudgePeer,
+    getCooldownRemainingSec,
     acknowledgeNudge,
   } = usePeers();
 
@@ -104,10 +109,12 @@ export const PeersView: React.FC = () => {
 
   const handleCopyInvite = async () => {
     if (!profile?.inviteCode) return;
+    const shareUrl = buildShareableInviteUrl(profile.inviteCode);
+    const copyPayload = shareUrl || profile.inviteCode;
     try {
-      await navigator.clipboard.writeText(profile.inviteCode);
+      await navigator.clipboard.writeText(copyPayload);
       setCopied(true);
-      flashNotice(`Copied ${profile.inviteCode}`);
+      flashNotice(shareUrl ? 'Invite link copied.' : `Copied ${profile.inviteCode}`);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
       flashNotice(`Invite code: ${profile.inviteCode}`);
@@ -116,12 +123,16 @@ export const PeersView: React.FC = () => {
 
   const handleShareInvite = async () => {
     if (!profile?.inviteCode) return;
-    const shareText = `Join me on Cadence for quiet habit accountability. Invite code: ${profile.inviteCode}`;
+    const shareUrl = buildShareableInviteUrl(profile.inviteCode);
+    const shareText = shareUrl
+      ? `Join me on Cadence for quiet habit accountability: ${shareUrl}`
+      : `Join me on Cadence for quiet habit accountability. Invite code: ${profile.inviteCode}`;
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
         await navigator.share({
           title: 'Cadence Accountability Invite',
-          text: shareText,
+          text: `Join me on Cadence for quiet habit accountability (${profile.inviteCode}).`,
+          ...(shareUrl ? { url: shareUrl } : {}),
         });
         return;
       } catch {
@@ -130,7 +141,7 @@ export const PeersView: React.FC = () => {
     }
     try {
       await navigator.clipboard.writeText(shareText);
-      flashNotice('Invite message copied to clipboard.');
+      flashNotice(shareUrl ? 'Invite link copied to clipboard.' : 'Invite message copied to clipboard.');
     } catch {
       flashNotice(`Code: ${profile.inviteCode}`);
     }
@@ -167,6 +178,23 @@ export const PeersView: React.FC = () => {
       flashNotice(err instanceof Error ? err.message : 'Unable to send invite.');
     } finally {
       setInviteBusy(false);
+    }
+  };
+
+  const handleQuickTapPulse = async (peer: PeerMember, kind: PeerNudgeKind) => {
+    if (peer.todayPresence?.isRestDay) {
+      flashNotice(`${peer.displayName} is resting today — pulses are paused.`);
+      return;
+    }
+    try {
+      await nudgePeer(peer.userId, kind);
+      flashNotice(
+        kind === 'celebrate'
+          ? `Celebrated ${peer.displayName}'s momentum.`
+          : `Quiet pulse sent to ${peer.displayName}.`
+      );
+    } catch (err) {
+      flashNotice(err instanceof Error ? err.message : 'Could not send pulse.');
     }
   };
 
@@ -403,6 +431,52 @@ export const PeersView: React.FC = () => {
               </div>
             )}
           </section>
+
+          {/* Pending Invite Link Preview */}
+          {pendingInvite && (
+            <section className="p-lg rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-primary/40 dark:border-dark-signal/40 flex items-center justify-between gap-md flex-wrap">
+              <div className="flex flex-col gap-0.5 min-w-0">
+                <span className="font-label text-label-sm uppercase tracking-wider text-light-ink-secondary dark:text-dark-ink-secondary">
+                  Invite Link · {pendingInvite.code}
+                </span>
+                <span className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                  {pendingInvite.loading
+                    ? 'Checking invite…'
+                    : pendingInvite.error
+                    ? pendingInvite.error
+                    : `Connect with ${pendingInvite.preview?.displayName}?`}
+                </span>
+              </div>
+              <div className="flex items-center gap-xs">
+                {pendingInvite.preview && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      confirmPendingInvite()
+                        .then((st) =>
+                          flashNotice(
+                            st === 'accepted'
+                              ? `Connected with ${pendingInvite.preview?.displayName}.`
+                              : `Invite sent to ${pendingInvite.preview?.displayName}.`
+                          )
+                        )
+                        .catch((e) => flashNotice(e.message))
+                    }
+                    className="px-md py-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm"
+                  >
+                    Connect
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={dismissPendingInvite}
+                  className="px-md py-xs rounded-full border border-light-outline dark:border-dark-outline font-label text-label-sm text-light-ink-secondary dark:text-dark-ink-secondary"
+                >
+                  Dismiss
+                </button>
+              </div>
+            </section>
+          )}
 
           {/* Connect with a Partner */}
           <section className="p-xl rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex flex-col gap-sm">
@@ -678,30 +752,47 @@ export const PeersView: React.FC = () => {
                         </div>
 
                         <div className="flex items-center gap-xs flex-wrap justify-end">
-                          <button
-                            type="button"
-                            onClick={() => handleOpenNudgeComposer(peer, 'ping')}
-                            className={`inline-flex items-center gap-xs px-sm py-xs rounded-full border font-label text-label-sm transition-colors ${
-                              isComposing && composerKind === 'ping'
-                                ? 'bg-light-on-surface dark:bg-dark-on-surface text-light-surface dark:text-dark-surface border-transparent'
-                                : 'border-light-outline dark:border-dark-outline text-light-ink-secondary dark:text-dark-ink-secondary hover:text-light-on-surface'
-                            }`}
-                          >
-                            <Bell className="w-3 h-3" />
-                            <span>Nudge</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleOpenNudgeComposer(peer, 'celebrate')}
-                            className={`inline-flex items-center gap-xs px-sm py-xs rounded-full border font-label text-label-sm transition-colors ${
-                              isComposing && composerKind === 'celebrate'
-                                ? 'bg-light-on-surface dark:bg-dark-on-surface text-light-surface dark:text-dark-surface border-transparent'
-                                : 'border-light-outline dark:border-dark-outline text-light-ink-secondary dark:text-dark-ink-secondary hover:text-light-on-surface'
-                            }`}
-                          >
-                            <Sparkles className="w-3 h-3" />
-                            <span>Celebrate</span>
-                          </button>
+                          {tp?.isRestDay ? (
+                            <span className="inline-flex items-center gap-xs px-sm py-xs rounded-full border border-light-calm/35 dark:border-dark-calm/35 text-light-calm dark:text-dark-calm font-label text-label-sm">
+                              <Shield className="w-3 h-3" />
+                              <span>Resting</span>
+                            </span>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                disabled={getCooldownRemainingSec(peer.userId) > 0}
+                                onClick={() => handleQuickTapPulse(peer, 'ping')}
+                                className="inline-flex items-center gap-xs px-sm py-xs rounded-full border border-light-outline dark:border-dark-outline text-light-ink-secondary dark:text-dark-ink-secondary hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-sm transition-colors disabled:opacity-50"
+                              >
+                                <Bell className="w-3 h-3" />
+                                <span>
+                                  {getCooldownRemainingSec(peer.userId) > 0 ? 'Sent' : 'Pulse'}
+                                </span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={getCooldownRemainingSec(peer.userId) > 0}
+                                onClick={() => handleQuickTapPulse(peer, 'celebrate')}
+                                className="inline-flex items-center gap-xs px-sm py-xs rounded-full border border-light-outline dark:border-dark-outline text-light-ink-secondary dark:text-dark-ink-secondary hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-sm transition-colors disabled:opacity-50"
+                              >
+                                <Sparkles className="w-3 h-3" />
+                                <span>Celebrate</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleOpenNudgeComposer(peer, 'checkin')}
+                                className={`inline-flex items-center gap-xs px-sm py-xs rounded-full border font-label text-label-sm transition-colors ${
+                                  isComposing
+                                    ? 'bg-light-on-surface dark:bg-dark-on-surface text-light-surface dark:text-dark-surface border-transparent'
+                                    : 'border-light-outline dark:border-dark-outline text-light-ink-muted dark:text-dark-ink-muted hover:text-light-on-surface'
+                                }`}
+                              >
+                                <Send className="w-3 h-3" />
+                                <span>Note</span>
+                              </button>
+                            </>
+                          )}
 
                           {confirmRemoveId === peer.linkId ? (
                             <button
