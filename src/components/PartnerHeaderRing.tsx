@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCadence } from '../context/CadenceContext';
 import { usePeers } from '../context/PeerContext';
@@ -10,6 +10,7 @@ interface PartnerHeaderRingProps {
 export const PartnerHeaderRing: React.FC<PartnerHeaderRingProps> = ({ onOpenProfile }) => {
   const { state } = useCadence();
   const { acceptedPeers, unreadOfflineNudges, pulsedPeerId } = usePeers();
+  const [failedAvatars, setFailedAvatars] = useState<Record<string, string>>({});
 
   if (acceptedPeers.length === 0) return null;
 
@@ -31,6 +32,8 @@ export const PartnerHeaderRing: React.FC<PartnerHeaderRingProps> = ({ onOpenProf
         const firstName = peer.displayName.trim().split(/\s+/)[0] || 'Partner';
         const isPulsingNow = pulsedPeerId === peer.userId;
         const hasUnreadFromPeer = unreadOfflineNudges.some((n) => n.senderId === peer.userId);
+        const showPhoto =
+          Boolean(peer.avatarUrl) && failedAvatars[peer.userId] !== peer.avatarUrl;
 
         return (
           <button
@@ -99,15 +102,31 @@ export const PartnerHeaderRing: React.FC<PartnerHeaderRingProps> = ({ onOpenProf
                 )}
               </svg>
 
-              <span
-                className={`absolute inset-0 flex items-center justify-center font-display text-[15px] leading-none select-none ${
-                  isResting
-                    ? 'text-light-calm dark:text-dark-calm'
-                    : 'text-light-on-surface dark:text-dark-on-surface'
-                }`}
-              >
-                {initial}
-              </span>
+              {showPhoto ? (
+                <img
+                  src={peer.avatarUrl}
+                  alt={peer.displayName}
+                  onError={() =>
+                    setFailedAvatars((prev) => ({
+                      ...prev,
+                      [peer.userId]: peer.avatarUrl || '',
+                    }))
+                  }
+                  className={`absolute w-[30px] h-[30px] rounded-full object-cover select-none ${
+                    isResting ? 'opacity-80 grayscale-[20%]' : ''
+                  }`}
+                />
+              ) : (
+                <span
+                  className={`absolute inset-0 flex items-center justify-center font-display text-[15px] leading-none select-none ${
+                    isResting
+                      ? 'text-light-calm dark:text-dark-calm'
+                      : 'text-light-on-surface dark:text-dark-on-surface'
+                  }`}
+                >
+                  {initial}
+                </span>
+              )}
 
               {hasUnreadFromPeer && (
                 <span

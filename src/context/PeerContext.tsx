@@ -496,6 +496,40 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
           );
         }
       )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'profiles' },
+        (payload) => {
+          const row = payload.new as
+            | {
+                id?: string;
+                display_name?: string;
+                avatar_hue?: string;
+                avatar_url?: string | null;
+              }
+            | undefined;
+          if (!row?.id || row.id === user.id) return;
+
+          const applyProfilePatch = (list: PeerMember[]) =>
+            list.map((peer) =>
+              peer.userId === row.id
+                ? {
+                    ...peer,
+                    displayName: row.display_name?.trim() || peer.displayName,
+                    avatarHue: row.avatar_hue || peer.avatarHue,
+                    avatarUrl:
+                      typeof row.avatar_url === 'string'
+                        ? row.avatar_url.trim()
+                        : peer.avatarUrl,
+                  }
+                : peer
+            );
+
+          setAcceptedPeers(applyProfilePatch);
+          setIncomingRequests(applyProfilePatch);
+          setOutgoingRequests(applyProfilePatch);
+        }
+      )
       .subscribe();
 
     return () => {

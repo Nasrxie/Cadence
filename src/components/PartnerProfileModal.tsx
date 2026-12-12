@@ -104,6 +104,7 @@ export const PartnerProfileModal: React.FC<PartnerProfileModalProps> = ({
   const [feedError, setFeedError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [localToast, setLocalToast] = useState<string | null>(null);
+  const [avatarFailed, setAvatarFailed] = useState(false);
 
   const activePeer: PeerMember | null =
     (initialPeerId ? acceptedPeers.find((p) => p.userId === initialPeerId) : null) ||
@@ -114,8 +115,9 @@ export const PartnerProfileModal: React.FC<PartnerProfileModalProps> = ({
     if (open) {
       setFeed({ habits: [], notes: [] });
       setFeedError(null);
+      setAvatarFailed(false);
     }
-  }, [initialPeerId, open]);
+  }, [activePeer?.avatarUrl, initialPeerId, open]);
 
   const loadFeed = useCallback(async () => {
     if (!open || !activePeer) return;
@@ -293,15 +295,26 @@ export const PartnerProfileModal: React.FC<PartnerProfileModalProps> = ({
                             </>
                           )}
                         </svg>
-                        <span
-                          className={`absolute inset-0 flex items-center justify-center font-display text-headline-md ${
-                            isResting
-                              ? 'text-light-calm dark:text-dark-calm'
-                              : 'text-light-on-surface dark:text-dark-on-surface'
-                          }`}
-                        >
-                          {initial}
-                        </span>
+                        {activePeer.avatarUrl && !avatarFailed ? (
+                          <img
+                            src={activePeer.avatarUrl}
+                            alt={activePeer.displayName}
+                            onError={() => setAvatarFailed(true)}
+                            className={`absolute w-9 h-9 rounded-full object-cover ${
+                              isResting ? 'opacity-80 grayscale-[20%]' : ''
+                            }`}
+                          />
+                        ) : (
+                          <span
+                            className={`absolute inset-0 flex items-center justify-center font-display text-headline-md ${
+                              isResting
+                                ? 'text-light-calm dark:text-dark-calm'
+                                : 'text-light-on-surface dark:text-dark-on-surface'
+                            }`}
+                          >
+                            {initial}
+                          </span>
+                        )}
                       </div>
 
                       <div className="min-w-0 flex flex-col gap-0.5">

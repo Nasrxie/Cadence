@@ -31,6 +31,7 @@ import { buildShareableInviteUrl } from '../lib/inviteLinks';
 import { CloudSyncSection } from './CloudSyncSection';
 import { PartnerProfileModal } from './PartnerProfileModal';
 import { PeerRingAvatar } from './PeerRingAvatar';
+import { ProfilePhotoControl } from './ProfilePhotoControl';
 import { ThemePicker } from './ThemePicker';
 
 const KIND_LABELS: Record<PeerNudgeKind, string> = {
@@ -435,14 +436,22 @@ export const PeersView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowCircleSheet((v) => !v)}
-                className={`inline-flex items-center gap-xs px-md py-xs rounded-full border font-label text-label-sm transition-colors ${
+                className={`inline-flex items-center gap-xs pl-1.5 pr-md py-1 rounded-full border font-label text-label-sm transition-colors ${
                   showCircleSheet
                     ? 'bg-light-on-surface dark:bg-dark-on-surface text-light-surface dark:text-dark-surface border-transparent'
                     : 'bg-light-surface-well dark:bg-dark-surface-well border-light-outline dark:border-dark-outline text-light-on-surface dark:text-dark-on-surface'
                 }`}
               >
-                <UserPlus className="w-3.5 h-3.5" />
-                <span>Invite</span>
+                {profile?.avatarUrl ? (
+                  <img
+                    src={profile.avatarUrl}
+                    alt={profile.displayName || 'Profile'}
+                    className="w-5 h-5 rounded-full object-cover flex-shrink-0"
+                  />
+                ) : (
+                  <UserPlus className="w-3.5 h-3.5 ml-1.5" />
+                )}
+                <span>Profile</span>
                 {profile?.inviteCode && (
                   <span className="hidden sm:inline font-mono text-[10px] opacity-75">
                     · {profile.inviteCode}
@@ -528,54 +537,57 @@ export const PeersView: React.FC = () => {
               >
                 <div className="p-lg rounded-lg bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex flex-col gap-md">
                   <div className="flex items-start justify-between gap-md flex-wrap">
-                    <div className="flex flex-col gap-xs min-w-0 flex-1">
-                      <span className="font-label text-label-sm uppercase tracking-wider text-light-ink-secondary dark:text-dark-ink-secondary">
-                        Your Shared Profile
-                      </span>
-                      {editingName ? (
-                        <form onSubmit={handleSaveName} className="flex items-center gap-xs pt-xs">
-                          <input
-                            type="text"
-                            value={nameDraft}
-                            onChange={(e) => setNameDraft(e.target.value)}
-                            placeholder="Your name..."
-                            maxLength={32}
-                            className="px-md py-xs rounded-DEFAULT bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline text-body-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary dark:focus:border-dark-signal"
-                          />
-                          <button
-                            type="submit"
-                            disabled={savingName || !nameDraft.trim()}
-                            className="px-md py-xs rounded-DEFAULT bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm disabled:opacity-50"
-                          >
-                            Save
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setEditingName(false)}
-                            className="p-xs text-light-ink-secondary dark:text-dark-ink-secondary"
-                            aria-label="Cancel rename"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
-                        </form>
-                      ) : (
-                        <div className="flex items-center gap-xs">
-                          <span className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface truncate">
-                            {profile?.displayName || user.email || 'Cadence Member'}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setNameDraft(profile?.displayName || '');
-                              setEditingName(true);
-                            }}
-                            aria-label="Edit display name"
-                            className="text-light-ink-muted dark:text-dark-ink-muted hover:text-light-on-surface dark:hover:text-dark-on-surface"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      )}
+                    <div className="flex items-center gap-md min-w-0 flex-1 flex-wrap">
+                      <ProfilePhotoControl onFlashNotice={flashNotice} size="md" />
+                      <div className="flex flex-col gap-xs min-w-0 flex-1">
+                        <span className="font-label text-label-sm uppercase tracking-wider text-light-ink-secondary dark:text-dark-ink-secondary">
+                          Your Shared Profile
+                        </span>
+                        {editingName ? (
+                          <form onSubmit={handleSaveName} className="flex items-center gap-xs pt-xs">
+                            <input
+                              type="text"
+                              value={nameDraft}
+                              onChange={(e) => setNameDraft(e.target.value)}
+                              placeholder="Your name..."
+                              maxLength={32}
+                              className="px-md py-xs rounded-DEFAULT bg-light-surface-well dark:bg-dark-surface-well border border-light-outline dark:border-dark-outline text-body-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary dark:focus:border-dark-signal"
+                            />
+                            <button
+                              type="submit"
+                              disabled={savingName || !nameDraft.trim()}
+                              className="px-md py-xs rounded-DEFAULT bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm disabled:opacity-50"
+                            >
+                              Save
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingName(false)}
+                              className="p-xs text-light-ink-secondary dark:text-dark-ink-secondary"
+                              aria-label="Cancel rename"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </form>
+                        ) : (
+                          <div className="flex items-center gap-xs">
+                            <span className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface truncate">
+                              {profile?.displayName || user.email || 'Cadence Member'}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setNameDraft(profile?.displayName || '');
+                                setEditingName(true);
+                              }}
+                              aria-label="Edit display name"
+                              className="text-light-ink-muted dark:text-dark-ink-muted hover:text-light-on-surface dark:hover:text-dark-on-surface"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </div>
 
                     <div className="flex items-center gap-xs">

@@ -11,6 +11,7 @@ import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { deleteUserAvatarFiles, uploadUserAvatar } from '../lib/avatarUpload';
 
 const NATIVE_AUTH_CALLBACK = 'com.cadence.app://auth-callback';
 
@@ -19,6 +20,7 @@ export interface UserProfile {
   displayName: string;
   inviteCode: string;
   avatarHue: string;
+  avatarUrl: string;
 }
 
 interface AuthContextValue {
@@ -32,6 +34,8 @@ interface AuthContextValue {
   verifyEmailOtp: (email: string, token: string) => Promise<{ error: string | null }>;
   signInWithGoogle: () => Promise<{ error: string | null }>;
   updateDisplayName: (displayName: string) => Promise<{ error: string | null }>;
+  updateAvatar: (file: File) => Promise<{ error: string | null }>;
+  removeAvatar: () => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
@@ -43,6 +47,7 @@ interface DbProfileRow {
   display_name: string;
   invite_code: string;
   avatar_hue: string;
+  avatar_url?: string | null;
 }
 
 function mapProfile(row: DbProfileRow): UserProfile {
@@ -51,6 +56,7 @@ function mapProfile(row: DbProfileRow): UserProfile {
     displayName: row.display_name,
     inviteCode: row.invite_code,
     avatarHue: row.avatar_hue,
+    avatarUrl: row.avatar_url?.trim() || '',
   };
 }
 
@@ -64,7 +70,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!supabase) return;
     const { data, error } = await supabase
       .from('profiles')
-      .select('id, display_name, invite_code, avatar_hue')
+      .select('id, display_name, invite_code, avatar_hue, avatar_url')
       .eq('id', userId)
       .maybeSingle();
 
@@ -77,7 +83,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await new Promise((r) => window.setTimeout(r, 400));
     const retry = await supabase
       .from('profiles')
-      .select('id, display_name, invite_code, avatar_hue')
+      .select('id, display_name, invite_code, avatar_hue, avatar_url')
       .eq('id', userId)
       .maybeSingle();
 
@@ -295,7 +301,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .from('profiles')
         .update({ display_name: trimmed })
         .eq('id', session.user.id)
-        .select('id, display_name, invite_code, avatar_hue')
+        .select('id, display_name, invite_code, avatar_hue, avatar_url')
         .single();
 
       if (error) return { error: error.message };
@@ -304,6 +310,55 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     },
     [session?.user]
   );
+
+  const updateAvatar = useCallback(
+    async (file: File) => {
+      if (!supabase || !session?.user) {
+        return { error: 'You must be signed in.' };
+      }
+      try {
+        const publicUrl = await uploadUserAvatar(session.user.id, file);
+        const { data, error } = await supabase
+          .from('profiles')
+          .update({ avatar_url: publicUrl })
+          .eq('id', session.user.id)
+          .select('id, display_name, invite_code, avatar_hue, avatar_url')
+          .single();
+
+        if (error) return { error: error.message };
+        if (data) setProfile(mapProfile(data as DbProfileRow));
+        return { error: null };
+      } catch (err) {
+        return {
+          error: err instanceof Error ? err.message : 'Unable to upload profile picture.',
+        };
+      }
+    },
+    [session?.user]
+  );
+
+  const removeAvatar = useCallback(async () => {
+    if (!supabase || !session?.user) {
+      return { error: 'You must be signed in.' };
+    }
+    try {
+      await deleteUserAvatarFiles(session.user.id);
+      const { data, error } = await supabase
+        .from('profiles')
+        .update({ avatar_url: '' })
+        .eq('id', session.user.id)
+        .select('id, display_name, invite_code, avatar_hue, avatar_url')
+        .single();
+
+      if (error) return { error: error.message };
+      if (data) setProfile(mapProfile(data as DbProfileRow));
+      return { error: null };
+    } catch (err) {
+      return {
+        error: err instanceof Error ? err.message : 'Unable to remove profile picture.',
+      };
+    }
+  }, [session?.user]);
 
   const signOut = useCallback(async () => {
     if (!supabase) return;
@@ -330,6 +385,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       verifyEmailOtp,
       signInWithGoogle,
       updateDisplayName,
+      updateAvatar,
+      removeAvatar,
       signOut,
       refreshProfile,
     }),
@@ -342,6 +399,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       verifyEmailOtp,
       signInWithGoogle,
       updateDisplayName,
+      updateAvatar,
+      removeAvatar,
       signOut,
       refreshProfile,
     ]

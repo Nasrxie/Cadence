@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { PeerMember } from '../types/cadence';
 
@@ -17,6 +17,12 @@ export const PeerRingAvatar: React.FC<PeerRingAvatarProps> = ({
   size = 'md',
   showUnreadDot = false,
 }) => {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [peer.avatarUrl]);
+
   const tp = peer.todayPresence;
   const isResting = Boolean(tp?.isRestDay);
   const score = tp ? Math.max(0, Math.min(100, tp.compositeScore)) : 0;
@@ -24,9 +30,11 @@ export const PeerRingAvatar: React.FC<PeerRingAvatarProps> = ({
   const circ = 2 * Math.PI * radius;
   const dashOffset = circ * (1 - score / 100);
   const initial = peer.displayName.trim().charAt(0).toUpperCase() || 'P';
+  const showPhoto = Boolean(peer.avatarUrl) && !imgFailed;
 
   const outerDim = size === 'sm' ? 'w-10 h-10' : 'w-12 h-12';
   const svgDim = size === 'sm' ? 'w-9 h-9' : 'w-10 h-10';
+  const photoDim = size === 'sm' ? 'w-[26px] h-[26px]' : 'w-[30px] h-[30px]';
   const textSz = size === 'sm' ? 'text-[13px]' : 'text-[15px]';
 
   return (
@@ -89,15 +97,26 @@ export const PeerRingAvatar: React.FC<PeerRingAvatarProps> = ({
         )}
       </svg>
 
-      <span
-        className={`absolute inset-0 flex items-center justify-center font-display ${textSz} leading-none select-none ${
-          isResting
-            ? 'text-light-calm dark:text-dark-calm'
-            : 'text-light-on-surface dark:text-dark-on-surface'
-        }`}
-      >
-        {initial}
-      </span>
+      {showPhoto ? (
+        <img
+          src={peer.avatarUrl}
+          alt={peer.displayName}
+          onError={() => setImgFailed(true)}
+          className={`absolute ${photoDim} rounded-full object-cover select-none ${
+            isResting ? 'opacity-80 grayscale-[20%]' : ''
+          }`}
+        />
+      ) : (
+        <span
+          className={`absolute inset-0 flex items-center justify-center font-display ${textSz} leading-none select-none ${
+            isResting
+              ? 'text-light-calm dark:text-dark-calm'
+              : 'text-light-on-surface dark:text-dark-on-surface'
+          }`}
+        >
+          {initial}
+        </span>
+      )}
 
       {showUnreadDot && (
         <span

@@ -32,6 +32,7 @@ export interface PeerMember {
   displayName: string;
   inviteCode: string;
   avatarHue: string;
+  avatarUrl?: string;
   status: PeerLinkStatus;
   direction: 'incoming' | 'outgoing';
   createdAt: string;
@@ -64,6 +65,7 @@ export interface InvitePreview {
   displayName: string;
   inviteCode: string;
   avatarHue: string;
+  avatarUrl?: string;
 }
 
 export interface PartnerPublicHabit {

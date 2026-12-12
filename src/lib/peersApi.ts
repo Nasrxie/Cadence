@@ -23,6 +23,7 @@ interface DbProfileRow {
   display_name: string;
   invite_code: string;
   avatar_hue: string;
+  avatar_url?: string | null;
 }
 
 export interface DbPresenceRow {
@@ -105,7 +106,7 @@ export async function fetchPeerCircle(
     peerIds.length > 0
       ? supabase
           .from('profiles')
-          .select('id, display_name, invite_code, avatar_hue')
+          .select('id, display_name, invite_code, avatar_hue, avatar_url')
           .in('id', peerIds)
       : Promise.resolve({ data: [], error: null }),
     acceptedPeerIds.length > 0
@@ -159,6 +160,7 @@ export async function fetchPeerCircle(
       displayName: prof?.display_name?.trim() || 'Cadence Member',
       inviteCode: prof?.invite_code || '',
       avatarHue: prof?.avatar_hue || 'terracotta',
+      avatarUrl: prof?.avatar_url?.trim() || '',
       status: link.status,
       direction: isIncoming ? 'incoming' : 'outgoing',
       createdAt: link.created_at,
@@ -217,6 +219,7 @@ export async function lookupInviteCode(code: string): Promise<InvitePreview | nu
     displayName: typed.display_name?.trim() || 'Cadence Member',
     inviteCode: typed.invite_code,
     avatarHue: typed.avatar_hue || 'terracotta',
+    avatarUrl: typed.avatar_url?.trim() || '',
   };
 }
 

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Cloud, CloudOff, Copy, Check, LogOut, RefreshCw, AlertTriangle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCadence } from '../context/CadenceContext';
+import { ProfilePhotoControl } from './ProfilePhotoControl';
 
 interface CloudSyncSectionProps {
   onFlashNotice: (msg: string) => void;
@@ -189,15 +190,20 @@ export const CloudSyncSection: React.FC<CloudSyncSectionProps> = ({ onFlashNotic
         </span>
       </div>
 
-      <div className="flex flex-col gap-0.5">
-        <span className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface truncate">
-          {profile?.displayName || user.email}
-        </span>
-        {user.email && profile?.displayName && (
-          <span className="font-mono text-mono-sm text-light-ink-secondary dark:text-dark-ink-secondary truncate">
-            {user.email}
-          </span>
-        )}
+      <div className="flex items-center justify-between gap-sm">
+        <div className="flex items-center gap-sm min-w-0">
+          <ProfilePhotoControl onFlashNotice={onFlashNotice} size="sm" showTextActions={false} />
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <span className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface truncate">
+              {profile?.displayName || user.email}
+            </span>
+            {user.email && profile?.displayName && (
+              <span className="font-mono text-mono-sm text-light-ink-secondary dark:text-dark-ink-secondary truncate">
+                {user.email}
+              </span>
+            )}
+          </div>
+        </div>
       </div>
 
       {profile?.inviteCode && (
