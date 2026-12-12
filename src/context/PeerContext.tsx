@@ -69,12 +69,14 @@ interface PeerContextValue {
   acceptedPeers: PeerMember[];
   incomingRequests: PeerMember[];
   outgoingRequests: PeerMember[];
+  messages: PeerNudge[];
   incomingNudges: PeerNudge[];
   unreadOfflineNudges: PeerNudge[];
   unreadCount: number;
   livePulse: LivePulseSignal | null;
   pulsedPeerId: string | null;
   pendingInvite: PendingInviteState | null;
+  setActiveChatPeerId: (peerId: string | null) => void;
   refreshPeers: () => Promise<void>;
   inviteByCode: (code: string) => Promise<PeerLinkStatus>;
   confirmPendingInvite: () => Promise<PeerLinkStatus | null>;
@@ -84,11 +86,28 @@ interface PeerContextValue {
   nudgePeer: (recipientId: string, kind: PeerNudgeKind, note?: string) => Promise<void>;
   getCooldownRemainingSec: (recipientId: string) => number;
   acknowledgeNudge: (nudgeId: string) => Promise<void>;
+  acknowledgePeerMessages: (peerId: string) => Promise<void>;
   acknowledgeAllUnread: () => Promise<void>;
   dismissLivePulse: () => void;
 }
 
 const PeerContext = createContext<PeerContextValue | null>(null);
+
+function upsertPeerMessage(list: PeerNudge[], item: PeerNudge): PeerNudge[] {
+  const idx = list.findIndex((m) => m.id === item.id);
+  if (idx === -1) {
+    return [item, ...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+  const existing = list[idx];
+  const merged: PeerNudge = {
+    ...existing,
+    ...item,
+    readAt: item.readAt || existing.readAt,
+  };
+  const next = list.slice();
+  next[idx] = merged;
+  return next;
+}
 
 export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { configured, user, profile } = useAuth();
@@ -99,7 +118,7 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [acceptedPeers, setAcceptedPeers] = useState<PeerMember[]>([]);
   const [incomingRequests, setIncomingRequests] = useState<PeerMember[]>([]);
   const [outgoingRequests, setOutgoingRequests] = useState<PeerMember[]>([]);
-  const [incomingNudges, setIncomingNudges] = useState<PeerNudge[]>([]);
+  const [messages, setMessages] = useState<PeerNudge[]>([]);
   const [livePulse, setLivePulse] = useState<LivePulseSignal | null>(null);
   const [pulsedPeerId, setPulsedPeerId] = useState<string | null>(null);
   const [pendingInviteCode, setPendingInviteCode] = useState<string | null>(() => {
@@ -129,8 +148,13 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const seenPulseIdsRef = useRef<Set<string>>(new Set());
   const sentTimestampsByPeerRef = useRef<Record<string, number[]>>({});
   const livePulseTimerRef = useRef<number | null>(null);
+  const activeChatPeerIdRef = useRef<string | null>(null);
   const acceptedPeersRef = useRef<PeerMember[]>([]);
   acceptedPeersRef.current = acceptedPeers;
+
+  const setActiveChatPeerId = useCallback((peerId: string | null) => {
+    activeChatPeerIdRef.current = peerId;
+  }, []);
 
   // Listen for native deep-link invite URLs on Android Capacitor
   useEffect(() => {
@@ -225,7 +249,7 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setAcceptedPeers([]);
       setIncomingRequests([]);
       setOutgoingRequests([]);
-      setIncomingNudges([]);
+      setMessages([]);
       setError(null);
       return;
     }
@@ -236,7 +260,7 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setAcceptedPeers(snap.acceptedPeers);
       setIncomingRequests(snap.incomingRequests);
       setOutgoingRequests(snap.outgoingRequests);
-      setIncomingNudges(snap.incomingNudges);
+      setMessages(snap.messages);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load peers');
     } finally {
@@ -309,19 +333,37 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const matchedPeer = acceptedPeersRef.current.find((p) => p.userId === msg.senderId);
           if (!matchedPeer) return;
 
+          const isViewingSender = activeChatPeerIdRef.current === msg.senderId;
+          const nowIso = new Date(msg.sentAt || Date.now()).toISOString();
+          const senderName = matchedPeer.displayName || msg.senderName || 'Partner';
+
+          setMessages((prev) =>
+            upsertPeerMessage(prev, {
+              id: msg.id,
+              senderId: msg.senderId,
+              recipientId: msg.recipientId,
+              senderName,
+              kind: msg.kind || 'ping',
+              note: msg.note || '',
+              readAt: isViewingSender ? new Date().toISOString() : null,
+              createdAt: nowIso,
+            })
+          );
+
           triggerIncomingLivePulse({
             id: msg.id,
             senderId: msg.senderId,
-            senderName: matchedPeer.displayName || msg.senderName || 'Partner',
+            senderName,
             kind: msg.kind || 'ping',
             note: msg.note,
             receivedAt: Date.now(),
           });
 
-          // Mark async DB row as read once it finishes committing so it doesn't appear as offline-missed
-          window.setTimeout(() => {
-            acknowledgePeerNudge(msg.id).catch(() => {});
-          }, 1200);
+          if (isViewingSender) {
+            window.setTimeout(() => {
+              acknowledgePeerNudge(msg.id).catch(() => {});
+            }, 900);
+          }
         })
         .subscribe();
 
@@ -388,42 +430,38 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const row = payload.new as DbNudgeRow | undefined;
           if (!row) return;
 
-          if (seenPulseIdsRef.current.has(row.id)) {
-            // Already delivered via Realtime Broadcast — quietly mark read
-            acknowledgePeerNudge(row.id).catch(() => {});
-            return;
-          }
-
           const sender = acceptedPeersRef.current.find((p) => p.userId === row.sender_id);
           const senderName = sender?.displayName || 'Partner';
+          const isViewingSender = activeChatPeerIdRef.current === row.sender_id;
+          const alreadySeenViaBroadcast = seenPulseIdsRef.current.has(row.id);
 
-          triggerIncomingLivePulse({
-            id: row.id,
-            senderId: row.sender_id,
-            senderName,
-            kind: row.kind,
-            note: row.note || undefined,
-            receivedAt: Date.now(),
-          });
+          setMessages((prev) =>
+            upsertPeerMessage(prev, {
+              id: row.id,
+              senderId: row.sender_id,
+              recipientId: row.recipient_id,
+              senderName,
+              kind: row.kind,
+              note: row.note || '',
+              readAt: row.read_at || (isViewingSender ? new Date().toISOString() : null),
+              createdAt: row.created_at,
+            })
+          );
 
-          setIncomingNudges((prev) => {
-            if (prev.some((n) => n.id === row.id)) return prev;
-            return [
-              {
-                id: row.id,
-                senderId: row.sender_id,
-                recipientId: row.recipient_id,
-                senderName,
-                kind: row.kind,
-                note: row.note || '',
-                readAt: new Date().toISOString(),
-                createdAt: row.created_at,
-              },
-              ...prev,
-            ];
-          });
+          if (!alreadySeenViaBroadcast) {
+            triggerIncomingLivePulse({
+              id: row.id,
+              senderId: row.sender_id,
+              senderName,
+              kind: row.kind,
+              note: row.note || undefined,
+              receivedAt: Date.now(),
+            });
+          }
 
-          acknowledgePeerNudge(row.id).catch(() => {});
+          if (isViewingSender && !row.read_at) {
+            acknowledgePeerNudge(row.id).catch(() => {});
+          }
         }
       )
       .on(
@@ -437,7 +475,23 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
         (payload) => {
           const row = payload.new as DbNudgeRow | undefined;
           if (!row) return;
-          setIncomingNudges((prev) =>
+          setMessages((prev) =>
+            prev.map((n) => (n.id === row.id ? { ...n, readAt: row.read_at } : n))
+          );
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'peer_nudges',
+          filter: `sender_id=eq.${user.id}`,
+        },
+        (payload) => {
+          const row = payload.new as DbNudgeRow | undefined;
+          if (!row) return;
+          setMessages((prev) =>
             prev.map((n) => (n.id === row.id ? { ...n, readAt: row.read_at } : n))
           );
         }
@@ -536,8 +590,23 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       const nudgeId = generateUuid();
+      const cleanNote = (note || '').trim().slice(0, 140);
+      const sentAtIso = new Date(now).toISOString();
       sentTimestampsByPeerRef.current[recipientId] = [...recent, now];
       setCooldownTick((t) => t + 1);
+
+      setMessages((prev) =>
+        upsertPeerMessage(prev, {
+          id: nudgeId,
+          senderId: user.id,
+          recipientId,
+          senderName: 'You',
+          kind,
+          note: cleanNote,
+          readAt: null,
+          createdAt: sentAtIso,
+        })
+      );
 
       // 1. Immediate haptic + Ephemeral WebSocket Broadcast (~50-150ms)
       triggerPulseHaptic('send').catch(() => {});
@@ -549,7 +618,7 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
         senderName: profile?.displayName || 'Partner',
         recipientId,
         kind,
-        note: note?.trim() || undefined,
+        note: cleanNote || undefined,
         sentAt: now,
       };
 
@@ -570,11 +639,12 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
         recipientId,
         kind,
         targetDate: todayISO,
-        note,
+        note: cleanNote,
       }).catch((err) => {
-        // Roll back the failed slot if DB guard rejected it
+        // Roll back the failed slot & optimistic bubble if DB guard rejected it
         const cur = sentTimestampsByPeerRef.current[recipientId] || [];
         sentTimestampsByPeerRef.current[recipientId] = cur.filter((ts) => ts !== now);
+        setMessages((prev) => prev.filter((m) => m.id !== nudgeId));
         setCooldownTick((t) => t + 1);
         setError(err instanceof Error ? err.message : 'Unable to save pulse');
       });
@@ -582,12 +652,34 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [profile?.displayName, todayISO, user?.id]
   );
 
+  const incomingNudges = useMemo(
+    () => (user?.id ? messages.filter((n) => n.recipientId === user.id) : []),
+    [messages, user?.id]
+  );
+
   const acknowledgeNudge = useCallback(async (nudgeId: string) => {
-    setIncomingNudges((prev) =>
-      prev.map((n) => (n.id === nudgeId ? { ...n, readAt: new Date().toISOString() } : n))
+    const nowIso = new Date().toISOString();
+    setMessages((prev) =>
+      prev.map((n) => (n.id === nudgeId ? { ...n, readAt: n.readAt || nowIso } : n))
     );
     await acknowledgePeerNudge(nudgeId);
   }, []);
+
+  const acknowledgePeerMessages = useCallback(
+    async (peerId: string) => {
+      if (!user?.id) return;
+      const ids = messages
+        .filter((m) => m.senderId === peerId && m.recipientId === user.id && !m.readAt)
+        .map((m) => m.id);
+      if (ids.length === 0) return;
+      const nowIso = new Date().toISOString();
+      setMessages((prev) =>
+        prev.map((n) => (ids.includes(n.id) ? { ...n, readAt: n.readAt || nowIso } : n))
+      );
+      await acknowledgeAllPeerNudges(ids);
+    },
+    [messages, user?.id]
+  );
 
   const unreadOfflineNudges = useMemo(
     () => incomingNudges.filter((n) => !n.readAt),
@@ -598,8 +690,8 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const ids = incomingNudges.filter((n) => !n.readAt).map((n) => n.id);
     if (ids.length === 0) return;
     const nowIso = new Date().toISOString();
-    setIncomingNudges((prev) =>
-      prev.map((n) => (ids.includes(n.id) ? { ...n, readAt: nowIso } : n))
+    setMessages((prev) =>
+      prev.map((n) => (ids.includes(n.id) ? { ...n, readAt: n.readAt || nowIso } : n))
     );
     await acknowledgeAllPeerNudges(ids);
   }, [incomingNudges]);
@@ -618,12 +710,14 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
       acceptedPeers,
       incomingRequests,
       outgoingRequests,
+      messages,
       incomingNudges,
       unreadOfflineNudges,
       unreadCount,
       livePulse,
       pulsedPeerId,
       pendingInvite,
+      setActiveChatPeerId,
       refreshPeers,
       inviteByCode,
       confirmPendingInvite,
@@ -633,6 +727,7 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
       nudgePeer,
       getCooldownRemainingSec,
       acknowledgeNudge,
+      acknowledgePeerMessages,
       acknowledgeAllUnread,
       dismissLivePulse,
     }),
@@ -641,6 +736,7 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
       acceptedPeers,
       acknowledgeAllUnread,
       acknowledgeNudge,
+      acknowledgePeerMessages,
       confirmPendingInvite,
       dismissLivePulse,
       dismissPendingInvite,
@@ -651,12 +747,14 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
       inviteByCode,
       livePulse,
       loading,
+      messages,
       nudgePeer,
       outgoingRequests,
       pendingInvite,
       pulsedPeerId,
       refreshPeers,
       removeLink,
+      setActiveChatPeerId,
       unreadCount,
       unreadOfflineNudges,
     ]

@@ -50,6 +50,7 @@ export interface PeerCircleSnapshot {
   acceptedPeers: PeerMember[];
   incomingRequests: PeerMember[];
   outgoingRequests: PeerMember[];
+  messages: PeerNudge[];
   incomingNudges: PeerNudge[];
   unreadCount: number;
 }
@@ -75,6 +76,7 @@ export async function fetchPeerCircle(
       acceptedPeers: [],
       incomingRequests: [],
       outgoingRequests: [],
+      messages: [],
       incomingNudges: [],
       unreadCount: 0,
     };
@@ -119,9 +121,9 @@ export async function fetchPeerCircle(
     supabase
       .from('peer_nudges')
       .select('id, sender_id, recipient_id, kind, note, read_at, created_at')
-      .eq('recipient_id', userId)
+      .or(`sender_id.eq.${userId},recipient_id.eq.${userId}`)
       .order('created_at', { ascending: false })
-      .limit(25),
+      .limit(150),
   ]);
 
   if (profilesRes.error) throw profilesRes.error;
@@ -173,17 +175,21 @@ export async function fetchPeerCircle(
     }
   }
 
-  const incomingNudges: PeerNudge[] = ((nudgesRes.data || []) as DbNudgeRow[]).map((n) => ({
+  const messages: PeerNudge[] = ((nudgesRes.data || []) as DbNudgeRow[]).map((n) => ({
     id: n.id,
     senderId: n.sender_id,
     recipientId: n.recipient_id,
-    senderName: profileMap.get(n.sender_id)?.display_name?.trim() || 'Partner',
+    senderName:
+      n.sender_id === userId
+        ? 'You'
+        : profileMap.get(n.sender_id)?.display_name?.trim() || 'Partner',
     kind: n.kind,
     note: n.note || '',
     readAt: n.read_at,
     createdAt: n.created_at,
   }));
 
+  const incomingNudges = messages.filter((n) => n.recipientId === userId);
   const unreadNudges = incomingNudges.filter((n) => !n.readAt).length;
   const unreadCount = incomingRequests.length + unreadNudges;
 
@@ -191,6 +197,7 @@ export async function fetchPeerCircle(
     acceptedPeers,
     incomingRequests,
     outgoingRequests,
+    messages,
     incomingNudges,
     unreadCount,
   };
