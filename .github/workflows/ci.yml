@@ -1,0 +1,44 @@
+name: Web & Typecheck CI
+
+on:
+  pull_request:
+    branches: [main, master]
+  push:
+    branches-ignore: [main, master]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    name: Typecheck & Dual-Target Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npx tsc -b
+
+      - name: Build Web / PWA bundle
+        env:
+          VITE_APP_TARGET: web
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://einvslvxojprdaowdvqs.supabase.co' }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_cc0LXborUWv5lQeC9PDNgA_nApi-qS5' }}
+        run: npm run build
+
+      - name: Build Capacitor bundle
+        env:
+          VITE_APP_TARGET: capacitor
+          VITE_PUBLIC_APP_URL: ${{ vars.VITE_PUBLIC_APP_URL || '' }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://einvslvxojprdaowdvqs.supabase.co' }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_cc0LXborUWv5lQeC9PDNgA_nApi-qS5' }}
+        run: npm run build
