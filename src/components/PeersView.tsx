@@ -100,7 +100,19 @@ function formatMessagePreview(msg: PeerNudge, userId: string): string {
   return `${prefix}Checked in`;
 }
 
-export const PeersView: React.FC = () => {
+export interface PeersViewProps {
+  isKeyboardOpen?: boolean;
+  isDockHidden?: boolean;
+  onChatThreadActiveChange?: (active: boolean) => void;
+  onRegisterBackHandler?: (handler: (() => boolean) | null) => void;
+}
+
+export const PeersView: React.FC<PeersViewProps> = ({
+  isKeyboardOpen = false,
+  isDockHidden = false,
+  onChatThreadActiveChange,
+  onRegisterBackHandler,
+}) => {
   const { configured, user, profile, updateDisplayName } = useAuth();
   const { state, todayISO, syncStatus, forceSyncNow } = useCadence();
   const {
@@ -145,6 +157,7 @@ export const PeersView: React.FC = () => {
   const [profilePeerId, setProfilePeerId] = useState<string | null>(null);
 
   const threadEndRef = useRef<HTMLDivElement | null>(null);
+  const chatInputRef = useRef<HTMLInputElement | null>(null);
   const autoOpenedInviteRef = useRef(false);
 
   const flashNotice = (msg: string) => {
@@ -277,11 +290,59 @@ export const PeersView: React.FC = () => {
     [activePeer, threadMetaByPeer]
   );
 
-  // Scroll chat to newest bubble whenever thread changes or grows
+  // Scroll chat to newest bubble whenever thread changes, grows, or keyboard opens
   useEffect(() => {
     if (!activePeer) return;
-    threadEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [activePeer, activeThread.length]);
+    const raf = window.requestAnimationFrame(() => {
+      threadEndRef.current?.scrollIntoView({
+        behavior: isKeyboardOpen ? 'auto' : 'smooth',
+        block: 'end',
+      });
+    });
+    let timer: number | null = null;
+    if (isKeyboardOpen) {
+      timer = window.setTimeout(() => {
+        threadEndRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' });
+      }, 180);
+    }
+    return () => {
+      window.cancelAnimationFrame(raf);
+      if (timer !== null) window.clearTimeout(timer);
+    };
+  }, [activePeer, activeThread.length, isKeyboardOpen]);
+
+  useEffect(() => {
+    onChatThreadActiveChange?.(Boolean(activePeer));
+    return () => {
+      onChatThreadActiveChange?.(false);
+    };
+  }, [activePeer, onChatThreadActiveChange]);
+
+  useEffect(() => {
+    if (!onRegisterBackHandler) return;
+    const handler = () => {
+      if (profilePeerId) {
+        setProfilePeerId(null);
+        return true;
+      }
+      if (showCircleSheet) {
+        setShowCircleSheet(false);
+        return true;
+      }
+      if (showThemeBar) {
+        setShowThemeBar(false);
+        return true;
+      }
+      if (activePeer && typeof window !== 'undefined' && window.innerWidth < 768) {
+        setSelectedPeerId(null);
+        setConfirmRemoveId(null);
+        return true;
+      }
+      return false;
+    };
+    onRegisterBackHandler(handler);
+    return () => onRegisterBackHandler(null);
+  }, [activePeer, onRegisterBackHandler, profilePeerId, showCircleSheet, showThemeBar]);
 
   const themeMeta = getThemeMeta(state.theme);
   const isManor = state.theme === 'manor';
@@ -391,13 +452,16 @@ export const PeersView: React.FC = () => {
   };
 
   const pendingRequestTotal = incomingRequests.length + outgoingRequests.length;
+  const signedInLayoutClass = isDockHidden
+    ? isKeyboardOpen
+      ? 'h-[var(--app-vh,100dvh)] pt-xs sm:pt-md pb-xs'
+      : 'h-[var(--app-vh,100dvh)] md:h-[calc(var(--app-vh,100dvh)-96px)] md:min-h-[500px] pt-sm sm:pt-xl pb-[max(8px,env(safe-area-inset-bottom,8px))] md:pb-sm'
+    : 'h-[calc(var(--app-vh,100dvh)-86px)] md:h-[calc(var(--app-vh,100dvh)-96px)] md:min-h-[500px] pt-md sm:pt-xl pb-sm';
 
   return (
     <div
-      className={`w-full max-w-[920px] mx-auto px-sm sm:px-xl pt-md sm:pt-xl flex flex-col gap-md overflow-x-clip ${
-        configured && user
-          ? 'h-[calc(100dvh-env(safe-area-inset-top,0px)-86px)] sm:h-[calc(100dvh-96px)] min-h-[500px] pb-sm'
-          : 'pb-[120px]'
+      className={`w-full max-w-[920px] mx-auto px-sm sm:px-xl flex flex-col gap-md overflow-x-clip ${
+        configured && user ? signedInLayoutClass : 'pt-md sm:pt-xl pb-[120px]'
       }`}
     >
       <AnimatePresence>
@@ -912,6 +976,10 @@ export const PeersView: React.FC = () => {
                           onClick={() => {
                             setSelectedPeerId(peer.userId);
                             setConfirmRemoveId(null);
+                            if (typeof window !== 'undefined' && window.innerWidth < 768) {
+                              setShowThemeBar(false);
+                              setShowCircleSheet(false);
+                            }
                           }}
                           className={`w-full text-left px-md py-md flex items-center gap-md transition-colors ${
                             isSelected
@@ -1304,6 +1372,7 @@ export const PeersView: React.FC = () => {
 
                         <form onSubmit={handleSendChatSubmit} className="flex items-center gap-xs">
                           <input
+                            ref={chatInputRef}
                             type="text"
                             value={chatDraft}
                             onChange={(e) => setChatDraft(e.target.value)}
@@ -1321,6 +1390,7 @@ export const PeersView: React.FC = () => {
                           )}
                           <button
                             type="submit"
+                            onMouseDown={(e) => e.preventDefault()}
                             disabled={
                               sendingMsg ||
                               !chatDraft.trim() ||

@@ -15,7 +15,7 @@ export const PartnerHeaderRing: React.FC<PartnerHeaderRingProps> = ({ onOpenProf
   if (acceptedPeers.length === 0) return null;
 
   const isManor = state.theme === 'manor';
-  const radius = 19;
+  const radius = 29.5;
   const circ = 2 * Math.PI * radius;
 
   return (
@@ -43,55 +43,87 @@ export const PartnerHeaderRing: React.FC<PartnerHeaderRingProps> = ({ onOpenProf
             aria-label={`View ${peer.displayName}'s rituals and progress${
               isResting ? ' (Rest Day)' : ''
             }`}
-            className="w-14 flex-shrink-0 flex flex-col items-center gap-1.5 group focus:outline-none"
+            className="w-[70px] flex-shrink-0 flex flex-col items-center gap-1.5 group focus:outline-none"
           >
-            <div className="relative flex items-center justify-center w-12 h-12 rounded-full bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline group-hover:border-light-ink-muted dark:group-hover:border-dark-ink-muted transition-colors">
+            <div className="relative flex items-center justify-center w-16 h-16 rounded-full transition-transform group-hover:scale-[1.03]">
               <AnimatePresence>
                 {isPulsingNow && (
                   <motion.span
                     key={`pulse-${peer.userId}`}
                     initial={{ scale: 0.95, opacity: 0.75 }}
-                    animate={{ scale: 1.55, opacity: 0 }}
+                    animate={{ scale: 1.5, opacity: 0 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 1.2, repeat: 2, ease: [0.22, 1, 0.36, 1] }}
-                    className="absolute inset-0 rounded-full border-2 border-light-signal dark:border-dark-signal pointer-events-none"
+                    className="absolute inset-0 rounded-full border-2 border-light-signal dark:border-dark-signal pointer-events-none z-20"
                   />
                 )}
               </AnimatePresence>
 
-              <svg className="w-10 h-10 -rotate-90" viewBox="0 0 46 46" aria-hidden="true">
+              <div className="absolute inset-[4px] rounded-full overflow-hidden bg-light-surface-card dark:bg-dark-surface-card flex items-center justify-center">
+                {showPhoto ? (
+                  <img
+                    src={peer.avatarUrl}
+                    alt={peer.displayName}
+                    onError={() =>
+                      setFailedAvatars((prev) => ({
+                        ...prev,
+                        [peer.userId]: peer.avatarUrl || '',
+                      }))
+                    }
+                    className={`w-full h-full object-cover select-none ${
+                      isResting ? 'opacity-80 grayscale-[20%]' : ''
+                    }`}
+                  />
+                ) : (
+                  <span
+                    className={`font-display text-[21px] leading-none select-none ${
+                      isResting
+                        ? 'text-light-calm dark:text-dark-calm'
+                        : 'text-light-on-surface dark:text-dark-on-surface'
+                    }`}
+                  >
+                    {initial}
+                  </span>
+                )}
+              </div>
+
+              <svg
+                className="relative z-10 w-full h-full -rotate-90 pointer-events-none"
+                viewBox="0 0 64 64"
+                aria-hidden="true"
+              >
                 {isResting ? (
                   <circle
-                    cx="23"
-                    cy="23"
+                    cx="32"
+                    cy="32"
                     r={radius}
                     fill="none"
                     className="stroke-light-calm dark:stroke-dark-calm"
-                    strokeWidth="2.6"
-                    strokeDasharray="3.5 3"
+                    strokeWidth="3.2"
+                    strokeDasharray="4.5 3.5"
                     strokeLinecap="round"
                   />
                 ) : (
                   <>
                     <circle
-                      cx="23"
-                      cy="23"
+                      cx="32"
+                      cy="32"
                       r={radius}
                       fill="none"
                       className="stroke-light-surface-well dark:stroke-dark-surface-well"
-                      strokeWidth="3"
+                      strokeWidth="3.4"
                     />
                     <motion.circle
-                      cx="23"
-                      cy="23"
+                      cx="32"
+                      cy="32"
                       r={radius}
                       fill="none"
                       className={
                         isManor
                           ? 'stroke-dark-signal'
-                          : 'stroke-light-signal/85 dark:stroke-dark-signal/85'
+                          : 'stroke-light-signal dark:stroke-dark-signal'
                       }
-                      strokeWidth="3"
+                      strokeWidth="3.4"
                       strokeLinecap="round"
                       strokeDasharray={circ}
                       initial={false}
@@ -102,36 +134,10 @@ export const PartnerHeaderRing: React.FC<PartnerHeaderRingProps> = ({ onOpenProf
                 )}
               </svg>
 
-              {showPhoto ? (
-                <img
-                  src={peer.avatarUrl}
-                  alt={peer.displayName}
-                  onError={() =>
-                    setFailedAvatars((prev) => ({
-                      ...prev,
-                      [peer.userId]: peer.avatarUrl || '',
-                    }))
-                  }
-                  className={`absolute w-[30px] h-[30px] rounded-full object-cover select-none ${
-                    isResting ? 'opacity-80 grayscale-[20%]' : ''
-                  }`}
-                />
-              ) : (
-                <span
-                  className={`absolute inset-0 flex items-center justify-center font-display text-[15px] leading-none select-none ${
-                    isResting
-                      ? 'text-light-calm dark:text-dark-calm'
-                      : 'text-light-on-surface dark:text-dark-on-surface'
-                  }`}
-                >
-                  {initial}
-                </span>
-              )}
-
               {hasUnreadFromPeer && (
                 <span
                   aria-hidden="true"
-                  className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-light-signal dark:bg-dark-signal ring-2 ring-light-surface dark:ring-dark-surface"
+                  className="absolute top-0.5 right-0.5 z-20 w-3 h-3 rounded-full bg-light-signal dark:bg-dark-signal ring-2 ring-light-surface dark:ring-dark-surface"
                 />
               )}
             </div>

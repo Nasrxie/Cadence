@@ -27,7 +27,7 @@ export const ProfilePhotoControl: React.FC<ProfilePhotoControlProps> = ({
   const displayName = profile?.displayName?.trim() || user.email || 'Cadence Member';
   const initial = displayName.charAt(0).toUpperCase() || 'C';
   const hasPhoto = Boolean(profile?.avatarUrl) && !imgFailed;
-  const dim = size === 'sm' ? 'w-10 h-10' : 'w-12 h-12';
+  const dim = size === 'sm' ? 'w-11 h-11' : 'w-14 h-14';
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

@@ -10,6 +10,7 @@ interface FloatingDockProps {
   activeView: AppView;
   onNavigate: (view: AppView) => void;
   onOpenComposer: () => void;
+  hidden?: boolean;
 }
 
 const NAV_ITEMS: Array<{ id: AppView; label: string; Icon: React.FC<{ className?: string }> }> = [
@@ -24,6 +25,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
   activeView,
   onNavigate,
   onOpenComposer,
+  hidden = false,
 }) => {
   const { activeTimer } = useCadence();
   const { unreadCount } = usePeers();
@@ -31,7 +33,12 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
   return (
     <nav
       aria-label="Primary navigation"
-      className="fixed bottom-[max(16px,env(safe-area-inset-bottom,16px))] sm:bottom-xl inset-x-0 z-40 flex items-center justify-center px-md pointer-events-none"
+      aria-hidden={hidden || undefined}
+      className={
+        hidden
+          ? 'hidden'
+          : 'fixed bottom-[max(16px,env(safe-area-inset-bottom,16px))] sm:bottom-xl inset-x-0 z-40 flex items-center justify-center px-md pointer-events-none'
+      }
     >
       <div className="pointer-events-auto flex items-center gap-sm max-w-full">
         <div className="manor-dock inline-flex items-center p-xs rounded-full bg-light-surface-card/90 dark:bg-dark-surface-card/90 backdrop-blur-md border border-light-outline dark:border-dark-outline shadow-sm gap-xs">

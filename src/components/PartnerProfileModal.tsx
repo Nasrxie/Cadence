@@ -233,7 +233,7 @@ export const PartnerProfileModal: React.FC<PartnerProfileModalProps> = ({
               const tp = activePeer.todayPresence;
               const isResting = Boolean(tp?.isRestDay);
               const score = tp ? Math.max(0, Math.min(100, tp.compositeScore)) : 0;
-              const radius = 23;
+              const radius = 33;
               const circ = 2 * Math.PI * radius;
               const dashOffset = circ * (1 - score / 100);
               const initial = activePeer.displayName.trim().charAt(0).toUpperCase() || 'P';
@@ -244,40 +244,66 @@ export const PartnerProfileModal: React.FC<PartnerProfileModalProps> = ({
                 <>
                   <div className="flex items-start justify-between gap-md">
                     <div className="flex items-center gap-md min-w-0">
-                      <div className="relative w-14 h-14 flex items-center justify-center flex-shrink-0">
+                      <div className="relative w-[72px] h-[72px] flex items-center justify-center flex-shrink-0">
                         {isPulsingNow && (
                           <motion.span
                             initial={{ scale: 0.95, opacity: 0.7 }}
                             animate={{ scale: 1.45, opacity: 0 }}
                             transition={{ duration: 1.2, repeat: 2 }}
-                            className="absolute inset-0 rounded-full border-2 border-light-signal dark:border-dark-signal pointer-events-none"
+                            className="absolute inset-0 rounded-full border-2 border-light-signal dark:border-dark-signal pointer-events-none z-20"
                           />
                         )}
-                        <svg className="w-14 h-14 -rotate-90" viewBox="0 0 56 56" aria-hidden="true">
+                        <div className="absolute inset-[4.5px] rounded-full overflow-hidden bg-light-surface-well dark:bg-dark-surface-well flex items-center justify-center">
+                          {activePeer.avatarUrl && !avatarFailed ? (
+                            <img
+                              src={activePeer.avatarUrl}
+                              alt={activePeer.displayName}
+                              onError={() => setAvatarFailed(true)}
+                              className={`w-full h-full object-cover select-none ${
+                                isResting ? 'opacity-80 grayscale-[20%]' : ''
+                              }`}
+                            />
+                          ) : (
+                            <span
+                              className={`font-display text-[26px] leading-none select-none ${
+                                isResting
+                                  ? 'text-light-calm dark:text-dark-calm'
+                                  : 'text-light-on-surface dark:text-dark-on-surface'
+                              }`}
+                            >
+                              {initial}
+                            </span>
+                          )}
+                        </div>
+                        <svg
+                          className="relative z-10 w-full h-full -rotate-90 pointer-events-none"
+                          viewBox="0 0 72 72"
+                          aria-hidden="true"
+                        >
                           {isResting ? (
                             <circle
-                              cx="28"
-                              cy="28"
+                              cx="36"
+                              cy="36"
                               r={radius}
                               fill="none"
                               className="stroke-light-calm dark:stroke-dark-calm"
-                              strokeWidth="3"
-                              strokeDasharray="4 3.5"
+                              strokeWidth="3.6"
+                              strokeDasharray="5 4"
                               strokeLinecap="round"
                             />
                           ) : (
                             <>
                               <circle
-                                cx="28"
-                                cy="28"
+                                cx="36"
+                                cy="36"
                                 r={radius}
                                 fill="none"
                                 className="stroke-light-surface-well dark:stroke-dark-surface-well"
-                                strokeWidth="3.5"
+                                strokeWidth="3.6"
                               />
                               <motion.circle
-                                cx="28"
-                                cy="28"
+                                cx="36"
+                                cy="36"
                                 r={radius}
                                 fill="none"
                                 className={
@@ -285,7 +311,7 @@ export const PartnerProfileModal: React.FC<PartnerProfileModalProps> = ({
                                     ? 'stroke-dark-signal'
                                     : 'stroke-light-signal dark:stroke-dark-signal'
                                 }
-                                strokeWidth="3.5"
+                                strokeWidth="3.6"
                                 strokeLinecap="round"
                                 strokeDasharray={circ}
                                 initial={false}
@@ -295,26 +321,6 @@ export const PartnerProfileModal: React.FC<PartnerProfileModalProps> = ({
                             </>
                           )}
                         </svg>
-                        {activePeer.avatarUrl && !avatarFailed ? (
-                          <img
-                            src={activePeer.avatarUrl}
-                            alt={activePeer.displayName}
-                            onError={() => setAvatarFailed(true)}
-                            className={`absolute w-9 h-9 rounded-full object-cover ${
-                              isResting ? 'opacity-80 grayscale-[20%]' : ''
-                            }`}
-                          />
-                        ) : (
-                          <span
-                            className={`absolute inset-0 flex items-center justify-center font-display text-headline-md ${
-                              isResting
-                                ? 'text-light-calm dark:text-dark-calm'
-                                : 'text-light-on-surface dark:text-dark-on-surface'
-                            }`}
-                          >
-                            {initial}
-                          </span>
-                        )}
                       </div>
 
                       <div className="min-w-0 flex flex-col gap-0.5">
