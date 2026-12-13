@@ -9,6 +9,9 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -31,18 +34,32 @@ import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class CadencePulseService extends Service {
     static final String ACTION_START_OR_SYNC = "com.cadence.app.action.START_OR_SYNC";
     static final String ACTION_STOP = "com.cadence.app.action.STOP";
+    static final String ACTION_MARK_SEEN = "com.cadence.app.action.MARK_SEEN";
+    static final String ACTION_PULSE_BACK = "com.cadence.app.action.PULSE_BACK";
+
+    private static final String EXTRA_NUDGE_ID = "extra_nudge_id";
+    private static final String EXTRA_NOTIF_ID = "extra_notif_id";
+    private static final String EXTRA_PEER_ID = "extra_peer_id";
+    private static final String EXTRA_PEER_NAME = "extra_peer_name";
 
     private static final String MINIMAL_CHANNEL_ID = "cadence-bg-minimal";
     private static final String PULSE_CHANNEL_ID = "cadence-pulses";
+    private static final String GROUP_CIRCLE = "cadence_circle_group";
+
     private static final int FOREGROUND_NOTIF_ID = 920001;
     private static final long ACTIVE_POLL_MS = 15_000L;
     private static final long IDLE_POLL_MS = 28_000L;
     private static final long ERROR_BACKOFF_MS = 45_000L;
+
+    private static final int COLOR_TERRACOTTA = Color.parseColor("#C85A32");
+    private static final int COLOR_SAGE = Color.parseColor("#4A6B5D");
 
     static final AtomicBoolean IS_RUNNING = new AtomicBoolean(false);
 
@@ -120,6 +137,29 @@ public class CadencePulseService extends Service {
             startForeground(FOREGROUND_NOTIF_ID, minimalNotif);
         }
 
+        if (ACTION_MARK_SEEN.equals(action) && intent != null) {
+            final String nudgeId = intent.getStringExtra(EXTRA_NUDGE_ID);
+            final int notifId = intent.getIntExtra(EXTRA_NOTIF_ID, -1);
+            if (notifId > 0) {
+                cancelNotification(notifId);
+            }
+            if (workerHandler != null && nudgeId != null && !nudgeId.isEmpty()) {
+                workerHandler.post(() -> markNudgeRead(nudgeId));
+            }
+            return START_STICKY;
+        }
+
+        if (ACTION_PULSE_BACK.equals(action) && intent != null) {
+            final String nudgeId = intent.getStringExtra(EXTRA_NUDGE_ID);
+            final String peerId = intent.getStringExtra(EXTRA_PEER_ID);
+            final String peerName = intent.getStringExtra(EXTRA_PEER_NAME);
+            final int notifId = intent.getIntExtra(EXTRA_NOTIF_ID, -1);
+            if (workerHandler != null) {
+                workerHandler.post(() -> handlePulseBackAction(nudgeId, peerId, peerName, notifId));
+            }
+            return START_STICKY;
+        }
+
         IS_RUNNING.set(true);
         if (workerHandler != null) {
             workerHandler.removeCallbacks(pollRunnable);
@@ -131,7 +171,6 @@ public class CadencePulseService extends Service {
     @Override
     public void onTaskRemoved(Intent rootIntent) {
         super.onTaskRemoved(rootIntent);
-        // Keep minimal background presence alive when user swipes app from Recents
         if (!CadencePrefs.isEnabled(this) || !CadencePrefs.hasValidCredentials(this)) {
             return;
         }
@@ -181,6 +220,13 @@ public class CadencePulseService extends Service {
         stopSelf();
     }
 
+    private void cancelNotification(int notifId) {
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) {
+            nm.cancel(notifId);
+        }
+    }
+
     private long nextPollIntervalMs() {
         PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
         boolean interactive = pm != null && pm.isInteractive();
@@ -208,8 +254,11 @@ public class CadencePulseService extends Service {
             "Partner Pulses",
             NotificationManager.IMPORTANCE_HIGH
         );
-        pulse.setDescription("Quiet nudges and celebrations from accountability partners");
+        pulse.setDescription("Quiet nudges, celebrations, and notes from accountability partners");
         pulse.enableVibration(true);
+        pulse.setVibrationPattern(new long[]{0L, 110L, 70L, 160L});
+        pulse.enableLights(true);
+        pulse.setLightColor(COLOR_TERRACOTTA);
         pulse.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         nm.createNotificationChannel(pulse);
     }
@@ -225,9 +274,11 @@ public class CadencePulseService extends Service {
         );
 
         return new Notification.Builder(this, MINIMAL_CHANNEL_ID)
-            .setSmallIcon(getApplicationInfo().icon)
+            .setSmallIcon(R.drawable.ic_stat_cadence)
+            .setColor(COLOR_SAGE)
+            .setSubText("Circle active")
             .setContentTitle("Cadence")
-            .setContentText("Quiet presence active")
+            .setContentText("Listening quietly for partner pulses")
             .setContentIntent(contentIntent)
             .setOngoing(true)
             .setShowWhen(false)
@@ -254,10 +305,10 @@ public class CadencePulseService extends Service {
                 + "&select=id,sender_id,kind,note,created_at"
                 + "&order=created_at.asc&limit=10";
 
-            HttpResponse res = httpGet(queryUrl, anonKey, token);
+            HttpResponse res = httpRequest("GET", queryUrl, anonKey, token, null);
             if (res.code == 401) {
                 if (forceRefreshToken()) {
-                    res = httpGet(queryUrl, anonKey, CadencePrefs.getAccessToken(this));
+                    res = httpRequest("GET", queryUrl, anonKey, CadencePrefs.getAccessToken(this), null);
                 } else {
                     return false;
                 }
@@ -284,8 +335,13 @@ public class CadencePulseService extends Service {
                     continue;
                 }
 
-                String senderName = resolveSenderName(baseUrl, anonKey, CadencePrefs.getAccessToken(this), senderId);
-                dispatchPulseNotification(senderName, kind, note);
+                PeerMeta senderMeta = resolveSenderMeta(
+                    baseUrl,
+                    anonKey,
+                    CadencePrefs.getAccessToken(this),
+                    senderId
+                );
+                dispatchPulseNotification(id, senderId, senderMeta.name, senderMeta.avatarUrl, kind, note);
                 CadencePrefs.markNotified(this, id);
             }
 
@@ -295,6 +351,83 @@ public class CadencePulseService extends Service {
             return true;
         } catch (Exception ignored) {
             return false;
+        }
+    }
+
+    private void markNudgeRead(String nudgeId) {
+        if (!ensureFreshAccessToken()) return;
+        try {
+            String url = CadencePrefs.getSupabaseUrl(this)
+                + "/rest/v1/peer_nudges?id=eq." + URLEncoder.encode(nudgeId, "UTF-8");
+            JSONObject body = new JSONObject();
+            body.put("read_at", Instant.now().toString());
+            httpRequest(
+                "PATCH",
+                url,
+                CadencePrefs.getSupabaseKey(this),
+                CadencePrefs.getAccessToken(this),
+                body.toString()
+            );
+        } catch (Exception ignored) {
+            // Best-effort read receipt update
+        }
+    }
+
+    private void handlePulseBackAction(String nudgeId, String peerId, String peerName, int notifId) {
+        if (nudgeId != null && !nudgeId.isEmpty()) {
+            markNudgeRead(nudgeId);
+        }
+        if (peerId == null || peerId.isEmpty() || !ensureFreshAccessToken()) {
+            if (notifId > 0) cancelNotification(notifId);
+            return;
+        }
+
+        String displayTarget = (peerName != null && !peerName.trim().isEmpty()) ? peerName.trim() : "partner";
+        boolean sent = false;
+        try {
+            String url = CadencePrefs.getSupabaseUrl(this) + "/rest/v1/peer_nudges";
+            JSONObject body = new JSONObject();
+            body.put("id", UUID.randomUUID().toString());
+            body.put("sender_id", CadencePrefs.getUserId(this));
+            body.put("recipient_id", peerId);
+            body.put("kind", "ping");
+            body.put("target_date", LocalDate.now().toString());
+            body.put("note", "");
+
+            HttpResponse res = httpRequest(
+                "POST",
+                url,
+                CadencePrefs.getSupabaseKey(this),
+                CadencePrefs.getAccessToken(this),
+                body.toString()
+            );
+            sent = res.code >= 200 && res.code < 300;
+        } catch (Exception ignored) {
+            sent = false;
+        }
+
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+
+        if (sent) {
+            try {
+                vibrateLightTick();
+            } catch (Exception ignored) {
+                // Ignore
+            }
+            Notification confirm = new Notification.Builder(this, PULSE_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_stat_cadence)
+                .setColor(COLOR_SAGE)
+                .setSubText("Accountability Circle")
+                .setContentTitle("Quiet pulse sent")
+                .setContentText("Returned a quiet check-in to " + displayTarget)
+                .setAutoCancel(true)
+                .setOnlyAlertOnce(true)
+                .setTimeoutAfter(3_600L)
+                .build();
+            nm.notify(notifId > 0 ? notifId : 599_001, confirm);
+        } else if (notifId > 0) {
+            cancelNotification(notifId);
         }
     }
 
@@ -355,67 +488,151 @@ public class CadencePulseService extends Service {
         }
     }
 
-    private String resolveSenderName(String baseUrl, String anonKey, String token, String senderId) {
-        if (senderId == null || senderId.isEmpty()) return "Partner";
-        String cached = CadencePrefs.getCachedPeerName(this, senderId);
-        if (!cached.isEmpty()) return cached;
+    private PeerMeta resolveSenderMeta(String baseUrl, String anonKey, String token, String senderId) {
+        if (senderId == null || senderId.isEmpty()) return new PeerMeta("Partner", "");
+        String cachedName = CadencePrefs.getCachedPeerName(this, senderId);
+        String cachedAvatar = CadencePrefs.getCachedPeerAvatar(this, senderId);
+        if (!cachedName.isEmpty()) {
+            return new PeerMeta(cachedName, cachedAvatar);
+        }
 
         try {
             String url = baseUrl
                 + "/rest/v1/profiles?id=eq." + URLEncoder.encode(senderId, "UTF-8")
-                + "&select=display_name&limit=1";
-            HttpResponse res = httpGet(url, anonKey, token);
+                + "&select=display_name,avatar_url&limit=1";
+            HttpResponse res = httpRequest("GET", url, anonKey, token, null);
             if (res.code >= 200 && res.code < 300) {
                 JSONArray arr = new JSONArray(res.body);
                 if (arr.length() > 0) {
-                    String name = arr.getJSONObject(0).optString("display_name", "").trim();
+                    JSONObject obj = arr.getJSONObject(0);
+                    String name = obj.optString("display_name", "").trim();
+                    String avatarUrl = obj.optString("avatar_url", "").trim();
                     if (!name.isEmpty()) {
                         CadencePrefs.cachePeerName(this, senderId, name);
-                        return name;
                     }
+                    if (!avatarUrl.isEmpty()) {
+                        CadencePrefs.cachePeerAvatar(this, senderId, avatarUrl);
+                    }
+                    return new PeerMeta(name.isEmpty() ? "Partner" : name, avatarUrl);
                 }
             }
         } catch (Exception ignored) {
             // Fall back to generic label
         }
-        return "Partner";
+        return new PeerMeta("Partner", cachedAvatar);
     }
 
-    private void dispatchPulseNotification(String senderName, String kind, String note) {
+    private void dispatchPulseNotification(
+        String nudgeId,
+        String senderId,
+        String senderName,
+        String avatarUrl,
+        String kind,
+        String note
+    ) {
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
 
-        String title = "celebrate".equals(kind)
-            ? senderName + " celebrated your momentum"
-            : "checkin".equals(kind) && note != null && !note.trim().isEmpty()
-            ? senderName
-            : senderName + " sent a quiet pulse";
+        String cleanNote = note != null ? note.trim() : "";
+        boolean isCelebrate = "celebrate".equals(kind);
+        boolean hasNote = !cleanNote.isEmpty();
 
-        String body = note != null && !note.trim().isEmpty()
-            ? note.trim()
-            : "Silent accountability check-in";
+        String subText;
+        String title;
+        String body;
+        String summary;
+
+        if (isCelebrate) {
+            subText = "Celebrated Momentum";
+            title = senderName + " celebrated your momentum";
+            body = hasNote ? "“" + cleanNote + "”" : "Quiet applause from your accountability circle.";
+            summary = "Cadence · Celebrated";
+        } else if ("checkin".equals(kind) && hasNote) {
+            subText = "Circle Message";
+            title = senderName;
+            body = cleanNote;
+            summary = "Accountability Circle";
+        } else {
+            subText = "Quiet Pulse";
+            title = senderName + " sent a quiet pulse";
+            body = hasNote ? "“" + cleanNote + "”" : "A quiet tap on your momentum ring.";
+            summary = "Cadence · Quiet Pulse";
+        }
+
+        int notifId = 500_000 + Math.abs(nudgeId.hashCode() % 400_000);
 
         Intent openIntent = new Intent(this, MainActivity.class);
         openIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent contentIntent = PendingIntent.getActivity(
             this,
-            1,
+            notifId,
             openIntent,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
 
-        Notification notif = new Notification.Builder(this, PULSE_CHANNEL_ID)
-            .setSmallIcon(getApplicationInfo().icon)
+        Intent seenIntent = new Intent(this, CadencePulseService.class);
+        seenIntent.setAction(ACTION_MARK_SEEN);
+        seenIntent.putExtra(EXTRA_NUDGE_ID, nudgeId);
+        seenIntent.putExtra(EXTRA_NOTIF_ID, notifId);
+        PendingIntent seenPending = PendingIntent.getService(
+            this,
+            notifId + 1,
+            seenIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        Intent pulseBackIntent = new Intent(this, CadencePulseService.class);
+        pulseBackIntent.setAction(ACTION_PULSE_BACK);
+        pulseBackIntent.putExtra(EXTRA_NUDGE_ID, nudgeId);
+        pulseBackIntent.putExtra(EXTRA_PEER_ID, senderId);
+        pulseBackIntent.putExtra(EXTRA_PEER_NAME, senderName);
+        pulseBackIntent.putExtra(EXTRA_NOTIF_ID, notifId);
+        PendingIntent pulseBackPending = PendingIntent.getService(
+            this,
+            notifId + 2,
+            pulseBackIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        Bitmap largeIcon = CadenceNotifArt.resolvePartnerLargeIcon(this, avatarUrl, senderName, kind);
+
+        Notification.Builder builder = new Notification.Builder(this, PULSE_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_cadence)
+            .setColor(isCelebrate ? COLOR_SAGE : COLOR_TERRACOTTA)
+            .setSubText(subText)
             .setContentTitle(title)
             .setContentText(body)
-            .setStyle(new Notification.BigTextStyle().bigText(body))
+            .setStyle(
+                new Notification.BigTextStyle()
+                    .setBigContentTitle(title)
+                    .bigText(body)
+                    .setSummaryText(summary)
+            )
             .setContentIntent(contentIntent)
+            .setGroup(GROUP_CIRCLE)
             .setAutoCancel(true)
-            .setCategory(Notification.CATEGORY_MESSAGE)
-            .build();
+            .setCategory(Notification.CATEGORY_MESSAGE);
 
-        int notifId = 500_000 + (int) (System.currentTimeMillis() % 400_000);
-        nm.notify(notifId, notif);
+        if (largeIcon != null) {
+            builder.setLargeIcon(largeIcon);
+        }
+
+        builder.addAction(
+            new Notification.Action.Builder(
+                Icon.createWithResource(this, R.drawable.ic_stat_cadence),
+                "Pulse Back",
+                pulseBackPending
+            ).build()
+        );
+        builder.addAction(
+            new Notification.Action.Builder(
+                Icon.createWithResource(this, R.drawable.ic_stat_cadence),
+                "Mark Seen",
+                seenPending
+            ).build()
+        );
+
+        nm.notify(notifId, builder.build());
         vibrateQuietPulse();
     }
 
@@ -423,34 +640,62 @@ public class CadencePulseService extends Service {
         try {
             long[] pattern = new long[]{0L, 110L, 70L, 160L};
             VibrationEffect effect = VibrationEffect.createWaveform(pattern, -1);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                VibratorManager vm = (VibratorManager) getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
-                if (vm != null) {
-                    vm.getDefaultVibrator().vibrate(effect);
-                }
-            } else {
-                @SuppressWarnings("deprecation")
-                Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
-                if (v != null && v.hasVibrator()) {
-                    v.vibrate(effect);
-                }
-            }
+            triggerVibration(effect);
         } catch (Exception ignored) {
-            // Ignore devices without vibrator permissions
+            // Ignore devices without vibrator
         }
     }
 
-    private static HttpResponse httpGet(String urlStr, String anonKey, String token) throws Exception {
+    private void vibrateLightTick() {
+        try {
+            VibrationEffect effect = VibrationEffect.createOneShot(45L, VibrationEffect.DEFAULT_AMPLITUDE);
+            triggerVibration(effect);
+        } catch (Exception ignored) {
+            // Ignore
+        }
+    }
+
+    private void triggerVibration(VibrationEffect effect) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            VibratorManager vm = (VibratorManager) getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
+            if (vm != null) {
+                vm.getDefaultVibrator().vibrate(effect);
+            }
+        } else {
+            @SuppressWarnings("deprecation")
+            Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+            if (v != null && v.hasVibrator()) {
+                v.vibrate(effect);
+            }
+        }
+    }
+
+    private static HttpResponse httpRequest(
+        String method,
+        String urlStr,
+        String anonKey,
+        String token,
+        String jsonBody
+    ) throws Exception {
         HttpURLConnection conn = null;
         try {
             URL url = new URL(urlStr);
             conn = (HttpURLConnection) url.openConnection();
-            conn.setRequestMethod("GET");
+            conn.setRequestMethod(method);
             conn.setConnectTimeout(10_000);
             conn.setReadTimeout(10_000);
             conn.setRequestProperty("apikey", anonKey);
             conn.setRequestProperty("Authorization", "Bearer " + token);
             conn.setRequestProperty("Accept", "application/json");
+            if (jsonBody != null) {
+                conn.setDoOutput(true);
+                conn.setRequestProperty("Content-Type", "application/json");
+                conn.setRequestProperty("Prefer", "return=minimal");
+                byte[] bytes = jsonBody.getBytes(StandardCharsets.UTF_8);
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(bytes);
+                }
+            }
             int code = conn.getResponseCode();
             InputStream stream = code >= 200 && code < 400 ? conn.getInputStream() : conn.getErrorStream();
             String body = stream != null ? readStream(stream) : "";
@@ -469,6 +714,16 @@ public class CadencePulseService extends Service {
             }
         }
         return sb.toString();
+    }
+
+    private static final class PeerMeta {
+        final String name;
+        final String avatarUrl;
+
+        PeerMeta(String name, String avatarUrl) {
+            this.name = name;
+            this.avatarUrl = avatarUrl;
+        }
     }
 
     private static final class HttpResponse {

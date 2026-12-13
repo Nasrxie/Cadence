@@ -9,6 +9,12 @@ const PULSE_CHANNEL_ID = 'cadence-pulses';
 const TIMER_CHANNEL_ID = 'cadence-timer';
 const SCHEDULED_HABITS_KEY = 'cadence_scheduled_habit_notifs_v1';
 
+const ICON_CADENCE_STAT = 'ic_stat_cadence';
+const ICON_CADENCE_BADGE = 'ic_cadence_badge';
+const COLOR_TERRACOTTA = '#C85A32';
+const COLOR_SAGE = '#4A6B5D';
+const COLOR_AMBER = '#C48A3B';
+
 let channelsReady = false;
 const webReminderTimers = new Map<string, number>();
 
@@ -128,10 +134,20 @@ export async function syncHabitReminders(habits: Habit[]): Promise<void> {
         const hour = Math.max(0, Math.min(23, Number(hourStr) || 8));
         const minute = Math.max(0, Math.min(59, Number(minStr) || 0));
         const id = hashHabitNotifId(h.id);
+        const body = h.cue?.trim() || `Open your ${h.window.toLowerCase()} ritual window.`;
+        const targetDetail =
+          h.target > 1 || h.unit
+            ? ` · ${h.target}${h.unit ? ` ${h.unit}` : ''} target`
+            : '';
         return {
           id,
           title: h.name,
-          body: h.cue ? `${h.cue}` : `Time for your ${h.window.toLowerCase()} ritual.`,
+          body,
+          largeBody: `${body}${targetDetail}`,
+          summaryText: `${h.window} Ritual · Cadence`,
+          smallIcon: ICON_CADENCE_STAT,
+          largeIcon: ICON_CADENCE_BADGE,
+          iconColor: COLOR_TERRACOTTA,
           channelId: REMINDER_CHANNEL_ID,
           schedule: {
             on: { hour, minute },
@@ -208,6 +224,10 @@ export async function notifyOngoingRitualStart(
             id: ONGOING_TIMER_ID,
             title: `In flow · ${habitName}`,
             body: `${mins}m focus block running`,
+            largeBody: `${mins}m focus session active. Stay unhurried and single-tasked.`,
+            summaryText: 'Focus Timer · Cadence',
+            smallIcon: ICON_CADENCE_STAT,
+            iconColor: COLOR_TERRACOTTA,
             channelId: TIMER_CHANNEL_ID,
             ongoing: true,
             autoCancel: false,
@@ -216,7 +236,12 @@ export async function notifyOngoingRitualStart(
           {
             id: TIMER_COMPLETE_ID,
             title: `${habitName} complete`,
-            body: 'Your focus block is settled and momentum is saved.',
+            body: 'Focus block settled and momentum saved.',
+            largeBody: `Your ${habitName} focus window is complete and today’s momentum ring is updated.`,
+            summaryText: 'Momentum Saved · Cadence',
+            smallIcon: ICON_CADENCE_STAT,
+            largeIcon: ICON_CADENCE_BADGE,
+            iconColor: COLOR_SAGE,
             channelId: REMINDER_CHANNEL_ID,
             schedule: {
               at: new Date(Math.max(Date.now() + 1000, endsAtMs)),
@@ -252,6 +277,10 @@ export async function notifyOngoingRitualPaused(
           id: ONGOING_TIMER_ID,
           title: `Paused · ${habitName}`,
           body: `${mins}m remaining`,
+          largeBody: `${mins}m remaining in your ${habitName} focus window. Resume whenever ready.`,
+          summaryText: 'Focus Timer Paused · Cadence',
+          smallIcon: ICON_CADENCE_STAT,
+          iconColor: COLOR_AMBER,
           channelId: TIMER_CHANNEL_ID,
           ongoing: false,
           autoCancel: true,
@@ -280,11 +309,25 @@ export async function notifyIncomingPulse(
   kind: PeerNudgeKind,
   note?: string
 ): Promise<void> {
-  const title =
-    kind === 'celebrate'
-      ? `${senderName} celebrated your momentum`
-      : `${senderName} sent a quiet pulse`;
-  const body = note?.trim() ? `“${note.trim()}”` : 'Silent accountability check-in';
+  const cleanNote = note?.trim() || '';
+  const isCelebrate = kind === 'celebrate';
+  const title = isCelebrate
+    ? `${senderName} celebrated your momentum`
+    : kind === 'checkin' && cleanNote
+    ? senderName
+    : `${senderName} sent a quiet pulse`;
+  const body = cleanNote
+    ? kind === 'checkin'
+      ? cleanNote
+      : `“${cleanNote}”`
+    : isCelebrate
+    ? 'Quiet applause from your accountability circle.'
+    : 'A quiet tap on your momentum ring.';
+  const summaryText = isCelebrate
+    ? 'Celebrated · Accountability Circle'
+    : kind === 'checkin' && cleanNote
+    ? 'Circle Message · Cadence'
+    : 'Quiet Pulse · Accountability Circle';
 
   if (Capacitor.isNativePlatform()) {
     try {
@@ -299,6 +342,11 @@ export async function notifyIncomingPulse(
             id,
             title,
             body,
+            largeBody: body,
+            summaryText,
+            smallIcon: ICON_CADENCE_STAT,
+            largeIcon: ICON_CADENCE_BADGE,
+            iconColor: isCelebrate ? COLOR_SAGE : COLOR_TERRACOTTA,
             channelId: PULSE_CHANNEL_ID,
             schedule: { at: new Date(Date.now() + 80), allowWhileIdle: true },
           },

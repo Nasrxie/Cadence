@@ -25,6 +25,7 @@ final class CadencePrefs {
     private static final String KEY_LAST_CHECKED_ISO = "last_checked_iso";
     private static final String KEY_NOTIFIED_IDS = "notified_ids";
     private static final String KEY_PEER_NAMES = "peer_names_json";
+    private static final String KEY_PEER_AVATARS = "peer_avatars_json";
     private static final int MAX_NOTIFIED_IDS = 100;
 
     private CadencePrefs() {}
@@ -181,6 +182,29 @@ final class CadencePrefs {
             JSONObject obj = new JSONObject(raw != null ? raw : "{}");
             obj.put(peerId, name.trim());
             prefs(ctx).edit().putString(KEY_PEER_NAMES, obj.toString()).apply();
+        } catch (Exception ignored) {
+            // Ignore cache serialization errors
+        }
+    }
+
+    static String getCachedPeerAvatar(Context ctx, String peerId) {
+        String raw = prefs(ctx).getString(KEY_PEER_AVATARS, "{}");
+        try {
+            JSONObject obj = new JSONObject(raw != null ? raw : "{}");
+            String url = obj.optString(peerId, "");
+            return url != null ? url.trim() : "";
+        } catch (Exception ignored) {
+            return "";
+        }
+    }
+
+    static void cachePeerAvatar(Context ctx, String peerId, String avatarUrl) {
+        if (peerId == null || peerId.isEmpty()) return;
+        String raw = prefs(ctx).getString(KEY_PEER_AVATARS, "{}");
+        try {
+            JSONObject obj = new JSONObject(raw != null ? raw : "{}");
+            obj.put(peerId, avatarUrl != null ? avatarUrl.trim() : "");
+            prefs(ctx).edit().putString(KEY_PEER_AVATARS, obj.toString()).apply();
         } catch (Exception ignored) {
             // Ignore cache serialization errors
         }

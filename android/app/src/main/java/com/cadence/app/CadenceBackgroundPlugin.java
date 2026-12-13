@@ -103,6 +103,15 @@ public class CadenceBackgroundPlugin extends Plugin {
                 CadencePrefs.cachePeerName(ctx, peerId, name);
             }
         }
+        JSObject avatars = call.getObject("avatars");
+        if (avatars != null) {
+            java.util.Iterator<String> keys = avatars.keys();
+            while (keys.hasNext()) {
+                String peerId = keys.next();
+                String avatarUrl = avatars.optString(peerId, "");
+                CadencePrefs.cachePeerAvatar(ctx, peerId, avatarUrl);
+            }
+        }
         call.resolve();
     }
 

@@ -23,7 +23,10 @@ interface CadenceBackgroundNativePlugin {
   }): Promise<BackgroundStatus>;
   setEnabled(options: { enabled: boolean }): Promise<BackgroundStatus>;
   setAppForeground(options: { foreground: boolean }): Promise<void>;
-  cachePeerNames(options: { peers: Record<string, string> }): Promise<void>;
+  cachePeerNames(options: {
+    peers: Record<string, string>;
+    avatars?: Record<string, string>;
+  }): Promise<void>;
   getStatus(): Promise<BackgroundStatus>;
   requestBatteryExemption(): Promise<BackgroundStatus>;
 }
@@ -72,13 +75,17 @@ export async function setBackgroundForegroundState(foreground: boolean): Promise
 export async function syncBackgroundPeerNames(peers: PeerMember[]): Promise<void> {
   if (!isBackgroundPresenceSupported() || peers.length === 0) return;
   const map: Record<string, string> = {};
+  const avatars: Record<string, string> = {};
   for (const p of peers) {
     if (p.userId && p.displayName) {
       map[p.userId] = p.displayName;
+      if (p.avatarUrl) {
+        avatars[p.userId] = p.avatarUrl;
+      }
     }
   }
   try {
-    await CadenceBackground.cachePeerNames({ peers: map });
+    await CadenceBackground.cachePeerNames({ peers: map, avatars });
   } catch {
     // Ignore
   }
