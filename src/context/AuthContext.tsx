@@ -12,6 +12,7 @@ import { App as CapacitorApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { deleteUserAvatarFiles, uploadUserAvatar } from '../lib/avatarUpload';
+import { syncBackgroundSession } from '../lib/backgroundPresence';
 
 const NATIVE_AUTH_CALLBACK = 'com.cadence.app://auth-callback';
 
@@ -132,6 +133,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       subscription.unsubscribe();
     };
   }, [loadProfile]);
+
+  useEffect(() => {
+    syncBackgroundSession(session, typeof document === 'undefined' || document.visibilityState === 'visible').catch(
+      () => {}
+    );
+  }, [session]);
 
   useEffect(() => {
     if (!supabase || !Capacitor.isNativePlatform()) return;

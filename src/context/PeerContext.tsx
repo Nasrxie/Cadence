@@ -24,6 +24,7 @@ import { supabase } from '../lib/supabase';
 import { generateUuid } from '../lib/syncEngine';
 import { triggerPulseHaptic } from '../lib/haptics';
 import { notifyIncomingPulse } from '../lib/notifications';
+import { syncBackgroundPeerNames } from '../lib/backgroundPresence';
 import {
   extractInviteCodeFromUrl,
   readPendingInviteCode,
@@ -271,6 +272,10 @@ export const PeerProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     refreshPeers();
   }, [refreshPeers]);
+
+  useEffect(() => {
+    syncBackgroundPeerNames(acceptedPeers).catch(() => {});
+  }, [acceptedPeers]);
 
   // Refresh when returning to the tab/app
   useEffect(() => {

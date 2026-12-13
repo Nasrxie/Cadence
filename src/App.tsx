@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
@@ -7,6 +7,8 @@ import { CadenceProvider, useCadence } from './context/CadenceContext';
 import { AuthProvider } from './context/AuthContext';
 import { PeerProvider, usePeers } from './context/PeerContext';
 import { readPendingSync } from './lib/syncEngine';
+import { setBackgroundForegroundState } from './lib/backgroundPresence';
+import { useKeyboardOpen } from './lib/useKeyboardOpen';
 import { TodayView } from './components/TodayView';
 import { getThemeMeta } from './engine/themes';
 import { DynamicsView } from './components/DynamicsView';
@@ -77,6 +79,44 @@ const CadenceShell: React.FC = () => {
   const [composerOpen, setComposerOpen] = useState(false);
   const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
   const [showSplash, setShowSplash] = useState(true);
+  const [inPeersChatThread, setInPeersChatThread] = useState(false);
+  const { isKeyboardOpen, isMobileViewport } = useKeyboardOpen();
+  const peersBackHandlerRef = useRef<(() => boolean) | null>(null);
+  const backStateRef = useRef({ composerOpen, activeView });
+  backStateRef.current = { composerOpen, activeView };
+
+  const registerPeersBackHandler = useCallback((handler: (() => boolean) | null) => {
+    peersBackHandlerRef.current = handler;
+  }, []);
+
+  useEffect(() => {
+    if (activeView !== 'peers') {
+      setInPeersChatThread(false);
+    }
+  }, [activeView]);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const handle = CapacitorApp.addListener('backButton', () => {
+      const { composerOpen: isComposer, activeView: view } = backStateRef.current;
+      if (isComposer) {
+        setComposerOpen(false);
+        setEditingHabit(null);
+        return;
+      }
+      if (view === 'peers' && peersBackHandlerRef.current?.()) {
+        return;
+      }
+      if (view !== 'today') {
+        setActiveView('today');
+        return;
+      }
+      CapacitorApp.minimizeApp().catch(() => {});
+    });
+    return () => {
+      handle.then((h) => h.remove()).catch(() => {});
+    };
+  }, []);
 
   useEffect(() => {
     const elapsed = typeof performance !== 'undefined' ? performance.now() : 0;
@@ -96,7 +136,9 @@ const CadenceShell: React.FC = () => {
       }
     };
     const onVisible = () => {
-      if (document.visibilityState === 'visible') {
+      const visible = document.visibilityState === 'visible';
+      setBackgroundForegroundState(visible).catch(() => {});
+      if (visible) {
         syncOnResume();
       }
     };
@@ -105,6 +147,7 @@ const CadenceShell: React.FC = () => {
     let capHandle: Promise<{ remove: () => Promise<void> }> | null = null;
     if (Capacitor.isNativePlatform()) {
       capHandle = CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+        setBackgroundForegroundState(isActive).catch(() => {});
         if (isActive) {
           syncOnResume();
         }
@@ -134,10 +177,12 @@ const CadenceShell: React.FC = () => {
 
   const isManor = state.theme === 'manor';
   const themeMeta = getThemeMeta(state.theme);
+  const isMobileChatActive = activeView === 'peers' && isMobileViewport && inPeersChatThread;
+  const hideDock = isKeyboardOpen || isMobileChatActive;
 
   return (
     <div
-      className={`min-h-screen bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface transition-colors duration-200 relative ${
+      className={`min-h-[var(--app-vh,100dvh)] bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface transition-colors duration-200 relative ${
         state.wireframeMode ? 'wireframe-mode' : ''
       }`}
     >
@@ -255,7 +300,12 @@ const CadenceShell: React.FC = () => {
                   exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                 >
-                  <PeersView />
+                  <PeersView
+                    isKeyboardOpen={isKeyboardOpen}
+                    isDockHidden={hideDock}
+                    onChatThreadActiveChange={setInPeersChatThread}
+                    onRegisterBackHandler={registerPeersBackHandler}
+                  />
                 </motion.div>
               )}
             </AnimatePresence>
@@ -270,6 +320,7 @@ const CadenceShell: React.FC = () => {
               activeView={activeView}
               onNavigate={setActiveView}
               onOpenComposer={handleOpenNewComposer}
+              hidden={hideDock}
             />
           </motion.div>
 

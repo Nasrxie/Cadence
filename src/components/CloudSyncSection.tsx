@@ -1,7 +1,14 @@
-import React, { useState } from 'react';
-import { Cloud, CloudOff, Copy, Check, LogOut, RefreshCw, AlertTriangle } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Cloud, CloudOff, Copy, Check, LogOut, RefreshCw, AlertTriangle, Radio } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCadence } from '../context/CadenceContext';
+import {
+  BackgroundStatus,
+  getBackgroundPresenceStatus,
+  isBackgroundPresenceSupported,
+  requestBackgroundBatteryExemption,
+  setBackgroundPresenceEnabled,
+} from '../lib/backgroundPresence';
 import { ProfilePhotoControl } from './ProfilePhotoControl';
 
 interface CloudSyncSectionProps {
@@ -28,6 +35,22 @@ export const CloudSyncSection: React.FC<CloudSyncSectionProps> = ({ onFlashNotic
   const [busy, setBusy] = useState(false);
   const [authMsg, setAuthMsg] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [bgStatus, setBgStatus] = useState<BackgroundStatus | null>(null);
+  const [bgBusy, setBgBusy] = useState(false);
+
+  const bgSupported = isBackgroundPresenceSupported();
+
+  useEffect(() => {
+    if (!bgSupported || !user) {
+      setBgStatus(null);
+      return;
+    }
+    getBackgroundPresenceStatus()
+      .then((res) => {
+        if (res) setBgStatus(res);
+      })
+      .catch(() => {});
+  }, [bgSupported, user]);
 
   if (!configured) {
     return (
@@ -252,6 +275,76 @@ export const CloudSyncSection: React.FC<CloudSyncSectionProps> = ({ onFlashNotic
               Use Cloud Data
             </button>
           </div>
+        </div>
+      )}
+
+      {bgSupported && bgStatus && (
+        <div className="p-sm rounded-DEFAULT bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex flex-col gap-xs">
+          <div className="flex items-center justify-between gap-sm">
+            <div className="flex items-center gap-xs min-w-0">
+              <Radio
+                className={`w-3.5 h-3.5 flex-shrink-0 ${
+                  bgStatus.enabled
+                    ? 'text-light-calm dark:text-dark-calm'
+                    : 'text-light-ink-muted dark:text-dark-ink-muted'
+                }`}
+              />
+              <div className="flex flex-col min-w-0">
+                <span className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">
+                  Background Presence
+                </span>
+                <span className="font-body text-[11px] text-light-ink-secondary dark:text-dark-ink-secondary leading-tight">
+                  {bgStatus.enabled
+                    ? 'Minimal quiet service keeps pulses live when closed'
+                    : 'Paused when app is closed'}
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={bgStatus.enabled}
+              disabled={bgBusy}
+              onClick={async () => {
+                setBgBusy(true);
+                const next = await setBackgroundPresenceEnabled(!bgStatus.enabled);
+                setBgBusy(false);
+                if (next) {
+                  setBgStatus(next);
+                  onFlashNotice(
+                    next.enabled
+                      ? 'Minimal background presence enabled.'
+                      : 'Background presence paused.'
+                  );
+                }
+              }}
+              className={`w-9 h-5 rounded-full transition-colors p-0.5 flex-shrink-0 ${
+                bgStatus.enabled
+                  ? 'bg-light-calm dark:bg-dark-calm'
+                  : 'bg-light-outline dark:bg-dark-outline'
+              }`}
+            >
+              <span
+                className={`block w-4 h-4 rounded-full bg-white transition-transform ${
+                  bgStatus.enabled ? 'translate-x-4' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+
+          {!bgStatus.ignoringBatteryOptimizations && (
+            <button
+              type="button"
+              onClick={async () => {
+                const updated = await requestBackgroundBatteryExemption();
+                if (updated) setBgStatus(updated);
+              }}
+              className="text-left font-label text-[11px] text-light-primary dark:text-dark-signal hover:underline"
+            >
+              Allow unrestricted battery for instant closed-app pulses →
+            </button>
+          )}
         </div>
       )}
 
